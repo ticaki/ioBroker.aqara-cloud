@@ -21,13 +21,13 @@ __export(resources_exports, {
   mapResource: () => mapResource,
   resourceStateId: () => resourceStateId,
   safeId: () => safeId,
+  safeIds: () => safeIds,
   toCloudValue: () => toCloudValue,
   toStateValue: () => toStateValue
 });
 module.exports = __toCommonJS(resources_exports);
 var import_node_crypto = require("node:crypto");
 const ACCESS_WRITE = 4;
-const ROLE_UNREACH = "indicator.maintenance.unreach";
 const MAX_DESCRIPTION = 200;
 const KNOWN_RESOURCES = {
   // battery level in percent (AqaraBridge "battery")
@@ -37,7 +37,9 @@ const KNOWN_RESOURCES = {
   // "WiFi signal strength", -100 to 0 (query.resource.info), claims to be writable
   "8.0.2026": [{ kind: "number", role: "value.rssi", unit: "dBm" }],
   // "The device is offline", 0 offline, 1 online (query.resource.info), claims to be writable
-  "8.0.2045": [{ kind: "boolean", role: ROLE_UNREACH }],
+  // The name says offline while 1 means online, so the value is inverted to fit the name. The role stays general:
+  // the adapter has a state unreach of its own for every device, and a detailed role may be used once per device.
+  "8.0.2045": [{ kind: "boolean", role: "indicator", invert: true }],
   // AqaraBridge "temperature" and "humidity"; other models use 0.1.85 for smoke or gas
   "0.1.85": [{ name: /temperature/i, kind: "number", role: "value" }],
   "0.2.85": [{ name: /humidity/i, kind: "number", role: "value" }],
@@ -57,6 +59,20 @@ function safeId(raw) {
     return id;
   }
   return `${id}-${(0, import_node_crypto.createHash)("sha1").update(raw).digest("hex").slice(0, 8)}`;
+}
+function safeIds(raws) {
+  const count = /* @__PURE__ */ new Map();
+  for (const raw of new Set(raws)) {
+    const key = safeId(raw).toLowerCase();
+    count.set(key, (count.get(key) ?? 0) + 1);
+  }
+  const ids = /* @__PURE__ */ new Map();
+  for (const raw of raws) {
+    const id = safeId(raw);
+    const clash = (count.get(id.toLowerCase()) ?? 0) > 1;
+    ids.set(raw, clash ? `${id}-${(0, import_node_crypto.createHash)("sha1").update(raw).digest("hex").slice(0, 8)}` : id);
+  }
+  return ids;
 }
 function resourceStateId(resourceId) {
   return resourceId.replace(/[^A-Za-z0-9_-]/g, "_");
@@ -174,7 +190,7 @@ function mapResource(resourceId, info, sample) {
       common.max = max;
     }
   }
-  return { common, kind };
+  return known?.invert ? { common, kind, invert: true } : { common, kind };
 }
 function toStateValue(mapping, raw) {
   switch (mapping.kind) {
@@ -182,7 +198,7 @@ function toStateValue(mapping, raw) {
       if (raw !== "0" && raw !== "1") {
         return null;
       }
-      return raw === "1" !== (mapping.common.role === ROLE_UNREACH);
+      return raw === "1" !== !!mapping.invert;
     case "number":
       return toNumber(raw) ?? null;
     default:
@@ -195,7 +211,7 @@ function toCloudValue(mapping, value) {
     if (typeof value !== "boolean") {
       return void 0;
     }
-    return value !== (common.role === ROLE_UNREACH) ? "1" : "0";
+    return value !== !!mapping.invert ? "1" : "0";
   }
   if (kind === "string") {
     return typeof value === "string" ? value : void 0;
@@ -214,6 +230,7 @@ function toCloudValue(mapping, value) {
   mapResource,
   resourceStateId,
   safeId,
+  safeIds,
   toCloudValue,
   toStateValue
 });

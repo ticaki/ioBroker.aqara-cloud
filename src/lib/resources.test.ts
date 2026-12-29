@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
 import type { AqaraResourceInfo } from './aqara-api';
-import { mapResource, resourceStateId, safeId, toCloudValue, toStateValue } from './resources';
+import { mapResource, resourceStateId, safeId, safeIds, toCloudValue, toStateValue } from './resources';
 
 function info(part: Partial<AqaraResourceInfo> = {}): AqaraResourceInfo {
     return {
@@ -24,6 +24,15 @@ const ON_OFF = '{"Turn off":"0","Turn on":"1"}';
 const SENSITIVITY = '{"Low":"1","High":"3","Medium":"2"}';
 
 describe('resources: ids', () => {
+    it('keeps ids apart that differ only in upper and lower case', () => {
+        const ids = safeIds(['AL.1', 'al.1', 'AL.2']);
+        expect(ids.get('AL.2')).to.equal('AL_2');
+        expect(ids.get('AL.1')).to.match(/^AL_1-[0-9a-f]{8}$/);
+        expect(ids.get('al.1')).to.match(/^al_1-[0-9a-f]{8}$/);
+        expect(ids.get('AL.1')!.toLowerCase()).to.not.equal(ids.get('al.1')!.toLowerCase());
+        expect(safeIds(['AL.1', 'AL.1']).get('AL.1')).to.equal('AL_1');
+    });
+
     it('replaces dots of device ids', () => {
         expect(safeId('lumi1.54ef44aabbcc')).to.equal('lumi1_54ef44aabbcc');
         expect(safeId('AL.123456')).to.equal('AL_123456');
@@ -166,10 +175,11 @@ describe('resources: known ids', () => {
         expect(wifi.common).to.include({ role: 'value.rssi', unit: 'dBm', write: false, min: -100, max: 0 });
     });
 
-    it('inverts the online resource to unreach', () => {
+    it('inverts the online resource, with a general role', () => {
         const enums = '{"Offline":"0","Online":"1"}';
         const m = mapResource('8.0.2045', info({ access: 7, enums }));
-        expect(m.common).to.include({ type: 'boolean', role: 'indicator.maintenance.unreach', write: false });
+        expect(m.common).to.include({ type: 'boolean', role: 'indicator', write: false });
+        expect(m.invert).to.equal(true);
         expect(toStateValue(m, '1')).to.equal(false);
         expect(toStateValue(m, '0')).to.equal(true);
         expect(toCloudValue(m, false)).to.equal('1');

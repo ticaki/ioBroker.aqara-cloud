@@ -21,6 +21,7 @@ import {
     mapResource,
     resourceStateId,
     safeId,
+    safeIds,
     toCloudValue,
     toStateValue,
     type ResourceMapping,
@@ -35,6 +36,8 @@ const MAX_POLL_S = 86_400;
 const MAX_WAIT_MS = 3_600_000;
 /** The button refresh is ignored if the last reading of everything is younger than this. */
 const MIN_REFRESH_MS = 10_000;
+/** An object is deleted when the cloud did not list its thing this many times in a row. */
+const CLEANUP_AFTER = 3;
 /** Codes of the cloud that mean: this account or project may not list that. */
 const CODES_NO_PERMISSION = [403, 707, 708, 709, 756, 2008, 2013, 2014];
 /** Codes of the cloud that mean wrong keys, wrong region or a project that is not approved. */
@@ -81,6 +84,10 @@ class AqaraCloud extends utils.Adapter {
     private loginAt = 0;
     private structureAt = 0;
     private readonly warned = new Set<string>();
+    /** how often in a row the cloud did not list the thing of an object */
+    private readonly missing = new Map<string, number>();
+    /** the part of the object id for every device, by the id of the cloud */
+    private deviceIds = new Map<string, string>();
     private lastProblem = '';
     private devices: AqaraDevice[] = [];
     /** descriptions of the resources by model and resource id */
@@ -246,6 +253,7 @@ class AqaraCloud extends utils.Adapter {
             if (keys) {
                 await this.extendObject(SESSION_ID, { native: { sessions: { [this.slot(keys)]: '' } } });
             }
+            await this.setState(SESSION_ID, null, true);
             await this.setConnected(false);
         } catch (e) {
             this.log.warn(`The state of the login cannot be written: ${text(e)}`);
@@ -423,6 +431,9 @@ class AqaraCloud extends utils.Adapter {
 
         const known = new Set<string>();
         const dids = new Set(devices.map(device => device.did));
+        this.deviceIds = safeIds(devices.map(device => device.did));
+        const sceneIds = safeIds((scenes ?? []).map(scene => scene.sceneId));
+        const linkageIds = safeIds((linkages ?? []).map(linkage => linkage.linkageId));
         for (const [id, target] of this.targets) {
             const stays =
                 target.kind === 'resource' ? dids.has(target.did) : target.kind === 'scene' ? !scenes : !linkages;
@@ -434,7 +445,7 @@ class AqaraCloud extends utils.Adapter {
         }
 
         for (const device of devices) {
-            const base = `devices.${safeId(device.did)}`;
+            const base = this.deviceBase(device.did);
             await this.writeObject(base, {
                 type: 'device',
                 common: {
@@ -450,13 +461,19 @@ class AqaraCloud extends utils.Adapter {
                 'indicator.maintenance.unreach',
                 device.state !== 1,
             );
-            await this.writeFixed(`${base}.model`, 'Model', 'string', 'text', device.model);
-            await this.writeFixed(`${base}.firmware`, 'Firmware', 'string', 'text', device.firmwareVersion ?? '');
+            await this.writeFixed(`${base}.model`, 'Model', 'string', 'info.model', device.model);
+            await this.writeFixed(
+                `${base}.firmware`,
+                'Firmware',
+                'string',
+                'info.firmware',
+                device.firmwareVersion ?? '',
+            );
             known.add(`${base}.unreach`).add(`${base}.model`).add(`${base}.firmware`);
         }
 
         for (const scene of scenes ?? []) {
-            const id = `scenes.${safeId(scene.sceneId)}`;
+            const id = `scenes.${sceneIds.get(scene.sceneId)}`;
             await this.writeObject(id, {
                 type: 'state',
                 common: {
@@ -473,7 +490,7 @@ class AqaraCloud extends utils.Adapter {
         }
 
         for (const linkage of linkages ?? []) {
-            const base = `automations.${safeId(linkage.linkageId)}`;
+            const base = `automations.${linkageIds.get(linkage.linkageId)}`;
             const id = `${base}.enabled`;
             await this.writeObject(base, {
                 type: 'channel',
@@ -505,6 +522,10 @@ class AqaraCloud extends utils.Adapter {
 
     private cleanupSkip: string[] = [];
 
+    private deviceBase(did: string): string {
+        return `devices.${this.deviceIds.get(did) ?? safeId(did)}`;
+    }
+
     private async readValues(): Promise<void> {
         const api = this.api!;
         const models = new Map(this.devices.map(device => [device.did, device.model]));
@@ -523,9 +544,13 @@ class AqaraCloud extends utils.Adapter {
             let val = toStateValue(target.mapping, value.value);
             if (val === null && value.value !== '' && target.mapping.kind !== 'string') {
                 // the type was guessed from an earlier value and does not fit this one: show the text
-                const common = { ...target.mapping.common, type: 'string' as const, role: 'text', write: false };
+                const { name, desc } = target.mapping.common;
+                const common: ioBroker.StateCommon = { name, type: 'string', role: 'text', read: true, write: false };
+                if (desc !== undefined) {
+                    common.desc = desc;
+                }
                 target.mapping = { kind: 'string', common };
-                await this.writeObject(id, { type: 'state', common, native: { did: value.subjectId } });
+                await this.writeResourceObject(id, common, { did: target.did, resourceId: target.resourceId });
                 val = value.value;
             }
             await this.writeValue(id, val, value.timeStamp, value.value);
@@ -558,7 +583,7 @@ class AqaraCloud extends utils.Adapter {
         info: AqaraResourceInfo | undefined,
         sample?: string,
     ): Promise<string> {
-        const id = `devices.${safeId(did)}.${resourceStateId(resourceId)}`;
+        const id = `${this.deviceBase(did)}.${resourceStateId(resourceId)}`;
         if (!this.targets.has(id)) {
             const mapping = mapResource(resourceId, info, sample);
             await this.writeResourceObject(id, mapping.common, { did, resourceId });
@@ -609,7 +634,10 @@ class AqaraCloud extends utils.Adapter {
         this.objects.set(id, JSON.stringify(wanted));
     }
 
-    /** Deletes objects of devices, scenes and automations the cloud no longer has. */
+    /**
+     * Deletes objects of devices, scenes and automations the cloud no longer has: not at once, but when they were
+     * missing in several readings in a row.
+     */
     private async cleanup(): Promise<void> {
         const prefix = `${this.namespace}.`;
         const range = { startkey: prefix, endkey: `${prefix}\u9999` };
@@ -617,8 +645,16 @@ class AqaraCloud extends utils.Adapter {
             ['devices.', 'scenes.', 'automations.'].some(folder => id.startsWith(folder)) &&
             !this.cleanupSkip.some(folder => id.startsWith(folder));
         // states of a device that still exists stay, even if the cloud has no value for them at the moment
-        const alive = this.devices.map(device => `devices.${safeId(device.did)}.`);
+        const alive = this.devices.map(device => `${this.deviceBase(device.did)}.`);
         const kept: string[] = [];
+        const seen = new Set<string>();
+        // a single list that came back short must not cost the objects their rooms, functions and aliases
+        const longGone = (id: string): boolean => {
+            seen.add(id);
+            const count = (this.missing.get(id) ?? 0) + 1;
+            this.missing.set(id, count);
+            return count >= CLEANUP_AFTER;
+        };
         const states = await this.getObjectViewAsync('system', 'state', range);
         for (const row of states.rows) {
             const id = row.id.slice(prefix.length);
@@ -634,6 +670,10 @@ class AqaraCloud extends utils.Adapter {
                 }
                 continue;
             }
+            if (!longGone(id)) {
+                kept.push(id);
+                continue;
+            }
             await this.delObjectAsync(id);
             this.objects.delete(id);
             this.written.delete(id);
@@ -644,10 +684,15 @@ class AqaraCloud extends utils.Adapter {
             for (const row of parents.rows) {
                 const id = row.id.slice(prefix.length);
                 const gone = !alive.includes(`${id}.`) && !used.some(child => child.startsWith(`${id}.`));
-                if (mine(id) && gone) {
+                if (mine(id) && gone && longGone(id)) {
                     await this.delObjectAsync(id, { recursive: true });
                     this.objects.delete(id);
                 }
+            }
+        }
+        for (const id of this.missing.keys()) {
+            if (!seen.has(id)) {
+                this.missing.delete(id);
             }
         }
     }
@@ -712,6 +757,10 @@ class AqaraCloud extends utils.Adapter {
             this.log.warn(`${own} could not be set: ${text(e)}`);
             // the next poll writes the value of the cloud over the rejected one
             this.written.delete(own);
+            if (own.startsWith('automations.')) {
+                // automations are only read with the structure, so that is read again with the next poll
+                this.structureDue = 0;
+            }
             try {
                 await this.loginLost(e, since);
             } catch (inner) {
@@ -734,13 +783,14 @@ class AqaraCloud extends utils.Adapter {
             }
             return;
         }
-        const target = this.targets.get(id);
         const api = this.api;
-        if (!target || !api) {
-            return;
-        }
-        if (!this.session) {
+        if (!api || !this.session) {
             throw new Error('not logged in');
+        }
+        const target = this.targets.get(id);
+        if (!target) {
+            // folders, read-only states of the adapter, or the cloud was not read yet
+            throw new Error('nothing of the cloud is known for this state at the moment');
         }
         if (target.kind === 'scene') {
             if (state.val) {

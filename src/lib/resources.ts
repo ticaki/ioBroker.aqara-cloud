@@ -11,6 +11,8 @@ export type ResourceKind = 'boolean' | 'number' | 'string';
 export interface ResourceMapping {
     common: ioBroker.StateCommon;
     kind: ResourceKind;
+    /** true in the state means 0 in the cloud */
+    invert?: boolean;
 }
 
 /*
@@ -18,9 +20,6 @@ export interface ResourceMapping {
  * 4 writable, combined by addition. Only the writable bit matters here.
  */
 const ACCESS_WRITE = 4;
-
-/** True in the cloud means online, true in this role means unreachable, so the value is inverted. */
-const ROLE_UNREACH = 'indicator.maintenance.unreach';
 
 const MAX_DESCRIPTION = 200;
 
@@ -32,6 +31,7 @@ interface KnownResource {
     /** role if the resource is writable; without it the resource is always read-only */
     writeRole?: string;
     unit?: string;
+    invert?: boolean;
 }
 
 /*
@@ -47,7 +47,9 @@ const KNOWN_RESOURCES: Record<string, KnownResource[]> = {
     // "WiFi signal strength", -100 to 0 (query.resource.info), claims to be writable
     '8.0.2026': [{ kind: 'number', role: 'value.rssi', unit: 'dBm' }],
     // "The device is offline", 0 offline, 1 online (query.resource.info), claims to be writable
-    '8.0.2045': [{ kind: 'boolean', role: ROLE_UNREACH }],
+    // The name says offline while 1 means online, so the value is inverted to fit the name. The role stays general:
+    // the adapter has a state unreach of its own for every device, and a detailed role may be used once per device.
+    '8.0.2045': [{ kind: 'boolean', role: 'indicator', invert: true }],
     // AqaraBridge "temperature" and "humidity"; other models use 0.1.85 for smoke or gas
     '0.1.85': [{ name: /temperature/i, kind: 'number', role: 'value' }],
     '0.2.85': [{ name: /humidity/i, kind: 'number', role: 'value' }],
@@ -74,6 +76,27 @@ export function safeId(raw: string): string {
         return id;
     }
     return `${id}-${createHash('sha1').update(raw).digest('hex').slice(0, 8)}`;
+}
+
+/**
+ * The parts of object ids for a list of ids of the cloud. Ids of ioBroker must be unique without regard to upper and
+ * lower case; two ids of the cloud that differ only there both get a hash of the original appended.
+ *
+ * @param raws the ids from the cloud
+ */
+export function safeIds(raws: string[]): Map<string, string> {
+    const count = new Map<string, number>();
+    for (const raw of new Set(raws)) {
+        const key = safeId(raw).toLowerCase();
+        count.set(key, (count.get(key) ?? 0) + 1);
+    }
+    const ids = new Map<string, string>();
+    for (const raw of raws) {
+        const id = safeId(raw);
+        const clash = (count.get(id.toLowerCase()) ?? 0) > 1;
+        ids.set(raw, clash ? `${id}-${createHash('sha1').update(raw).digest('hex').slice(0, 8)}` : id);
+    }
+    return ids;
 }
 
 /**
@@ -241,7 +264,7 @@ export function mapResource(resourceId: string, info: AqaraResourceInfo | undefi
             common.max = max;
         }
     }
-    return { common, kind };
+    return known?.invert ? { common, kind, invert: true } : { common, kind };
 }
 
 /**
@@ -256,7 +279,7 @@ export function toStateValue(mapping: ResourceMapping, raw: string): ioBroker.St
             if (raw !== '0' && raw !== '1') {
                 return null;
             }
-            return (raw === '1') !== (mapping.common.role === ROLE_UNREACH);
+            return (raw === '1') !== !!mapping.invert;
         case 'number':
             return toNumber(raw) ?? null;
         default:
@@ -276,7 +299,7 @@ export function toCloudValue(mapping: ResourceMapping, value: ioBroker.StateValu
         if (typeof value !== 'boolean') {
             return undefined;
         }
-        return value !== (common.role === ROLE_UNREACH) ? '1' : '0';
+        return value !== !!mapping.invert ? '1' : '0';
     }
     if (kind === 'string') {
         return typeof value === 'string' ? value : undefined;

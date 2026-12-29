@@ -115,7 +115,8 @@
         "appKey": "",
         "account": "",
         "pollInterval": 60,
-        "allResources": false
+        "allResources": false,
+        "authCode": ""
     },
     "objects": [],
     "instanceObjects": [
