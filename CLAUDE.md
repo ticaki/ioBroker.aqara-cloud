@@ -13,3 +13,4 @@ cloud, there is no local way.
 - `tools/aqara-test.ts` is a working reference for signature, login and scenes. It reads `config.json` / `token.json`
   next to itself; both are ignored by git. Never commit credentials, tokens or scene ids of a user.
 - Commit and push only when the author asks for it.
+- Commit messages carry no `Co-Authored-By` line and no other attribution of an AI tool.

@@ -87,12 +87,12 @@ und Helligkeit kommen dann direkt vom Sensor: sofort, ohne Cloud und ohne das An
 auch das Zurücksetzen der Präsenz, geht weiterhin über die Cloud. Mit lokaler Kopplung kannst du das Abfrageintervall
 auf `0` stellen, wenn du sonst nichts regelmäßig aus der Cloud brauchst.
 
-> [!WARNING]
-> **Der Sensor gibt seinen Token nur ein einziges Mal heraus.** Der Adapter speichert ihn verschlüsselt in seinen
-> Objekten. **Entkopple den Sensor, bevor du die Instanz oder den Adapter löschst** (oder die Objekte der Instanz auf
-> andere Weise entfernst). Ist der Token verloren, gibt der Sensor keinen neuen heraus, bis du ihn auf
-> Werkseinstellungen zurücksetzt und in der Aqara-App samt Zonen neu einrichtest. Das betrifft auch eine Kopplung mit
-> SmartThings.
+> [!IMPORTANT]
+> **Entkopple den Sensor, bevor du die Instanz oder den Adapter löschst** (oder die Objekte der Instanz auf andere Weise
+> entfernst). Der Sensor gibt seinen Token erst wieder heraus, wenn er entkoppelt oder auf Werkseinstellungen
+> zurückgesetzt wurde, und der Adapter bewahrt den Token in seinen Objekten auf. Ohne Entkoppeln musst du den Sensor
+> zurücksetzen und in der Aqara-App samt Zonen neu einrichten, bevor er sich wieder koppeln lässt. Das ist lästig,
+> schadet dem Sensor aber nicht. Dasselbe gilt für eine Kopplung mit SmartThings.
 
 Voraussetzungen:
 

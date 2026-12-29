@@ -86,11 +86,12 @@ illuminance then come straight from the sensor: immediately, without the cloud a
 Writing, including the reset of the presence, still goes through the cloud. With a local coupling you can set the poll
 interval to `0` if you need nothing else from the cloud regularly.
 
-> [!WARNING]
-> **The sensor hands out its token only once.** The adapter stores it encrypted in its objects.
+> [!IMPORTANT]
 > **Uncouple the sensor before you delete the instance or the adapter** (or otherwise remove the objects of the
-> instance). If the token is lost, the sensor does not give out a new one until you reset it to factory settings and set
-> it up again in the Aqara app, including its zones. This also affects a coupling with SmartThings.
+> instance). The sensor hands its token out again only after it was uncoupled or reset to factory settings, and the
+> adapter keeps the token in its objects. Without uncoupling you have to reset the sensor and set it up again in the
+> Aqara app, including its zones, before it can be coupled again. That is a nuisance, but it does no harm to the sensor.
+> The same applies to a coupling with SmartThings.
 
 Requirements:
 

@@ -289,7 +289,7 @@
         },
         "_fp2Warning": {
             "type": "infoBox",
-            "boxType": "warning",
+            "boxType": "info",
             "title": "fp2WarningTitle",
             "text": "fp2Warning",
             "newLine": true,
@@ -342,7 +342,7 @@
             "jsonData": "{\"ip\":\"${data.fp2Ip || ''}\",\"token\":\"${data.fp2Token || ''}\"}",
             "confirm": {
                 "condition": "true",
-                "type": "warning",
+                "type": "info",
                 "title": "fp2CoupleConfirmTitle",
                 "text": "fp2CoupleConfirmText",
                 "ok": "fp2Couple",
@@ -375,7 +375,7 @@
             "jsonData": "{\"ip\":\"${data.fp2Ip || ''}\"}",
             "confirm": {
                 "condition": "true",
-                "type": "warning",
+                "type": "info",
                 "title": "fp2UncoupleConfirmTitle",
                 "text": "fp2UncoupleConfirmText",
                 "ok": "fp2Uncouple",
