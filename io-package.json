@@ -114,7 +114,7 @@
     "keyId": "",
     "appKey": "",
     "account": "",
-    "pollInterval": 60,
+    "pollInterval": 300,
     "allResources": false,
     "authCode": ""
   },

@@ -31,7 +31,18 @@ import {
 const SESSION_ID = 'info.tokenExpires';
 /** Devices, scenes and automations are read again after this time; the limits of the cloud are tight. */
 const STRUCTURE_MS = 30 * 60_000;
+/** Aqara counts every request against a monthly and a lifetime allowance, so the default is a slow poll. */
+const DEFAULT_POLL_S = 300;
 const MIN_POLL_S = 10;
+/** The refresh token is valid this long after the access token expired (documentation of Aqara). */
+const REFRESH_VALID_MS = 30 * 24 * 3_600_000;
+/**
+ * With polling switched off the tokens are renewed this long before the refresh token expires. With an access token
+ * of 7 days that is 29 days after the login, so one request a month keeps it.
+ */
+const IDLE_MARGIN_MS = 8 * 24 * 3_600_000;
+/** With polling switched off the adapter looks this often whether the tokens are due; that costs no request. */
+const IDLE_CHECK_MS = 3_600_000;
 const MAX_POLL_S = 86_400;
 const MAX_WAIT_MS = 3_600_000;
 /** The button refresh is ignored if the last reading of everything is younger than this. */
@@ -72,7 +83,7 @@ class AqaraCloud extends utils.Adapter {
     private api: AqaraApi | undefined;
     private session: Session | undefined;
     private timer: ioBroker.Timeout | undefined;
-    private pollMs = 60_000;
+    private pollMs = DEFAULT_POLL_S * 1000;
     private backoff = 1;
     private busy = false;
     private again = false;
@@ -142,8 +153,14 @@ class AqaraCloud extends utils.Adapter {
         }
 
         const seconds = Number(this.config.pollInterval);
-        const valid = Number.isFinite(seconds) && seconds > 0;
-        this.pollMs = (valid ? Math.min(Math.max(seconds, MIN_POLL_S), MAX_POLL_S) : 60) * 1000;
+        const raw: unknown = this.config.pollInterval;
+        if (raw === 0 || raw === '0') {
+            // 0 switches polling off: everything is read once now and when the button refresh is pressed
+            this.pollMs = 0;
+        } else {
+            const valid = Number.isFinite(seconds) && seconds > 0;
+            this.pollMs = (valid ? Math.min(Math.max(seconds, MIN_POLL_S), MAX_POLL_S) : DEFAULT_POLL_S) * 1000;
+        }
 
         const keys = this.keysOf(this.config);
         if (!keys) {
@@ -160,6 +177,12 @@ class AqaraCloud extends utils.Adapter {
             return;
         }
         this.api.accessToken = this.session.accessToken;
+        if (this.pollMs === 0) {
+            this.log.info(
+                'Polling is switched off (interval 0): everything is read once now and when "refresh" is pressed; ' +
+                    'the login is renewed every 29 days',
+            );
+        }
         this.runTick();
     }
 
@@ -312,15 +335,20 @@ class AqaraCloud extends utils.Adapter {
 
     // ---------------------------------------------------------------- polling
 
-    private runTick(): void {
+    /**
+     * Starts one round with the cloud, or notes that another one is wanted while one is running.
+     *
+     * @param read false if only the tokens are to be looked after, as polling is switched off
+     */
+    private runTick(read = true): void {
         if (this.busy) {
-            this.again = true;
+            this.again ||= read;
             return;
         }
         this.clearTimeout(this.timer);
         this.timer = undefined;
         this.busy = true;
-        this.tick()
+        this.tick(read)
             .catch(e => this.log.error(`Reading from the cloud failed unexpectedly: ${text(e)}`))
             .finally(() => {
                 this.busy = false;
@@ -332,26 +360,37 @@ class AqaraCloud extends utils.Adapter {
                     this.runTick();
                     return;
                 }
+                if (this.pollMs === 0) {
+                    this.timer = this.setTimeout(() => this.runTick(false), IDLE_CHECK_MS);
+                    return;
+                }
                 const wait = Math.min(this.pollMs * this.backoff, Math.max(this.pollMs, MAX_WAIT_MS));
                 this.timer = this.setTimeout(() => this.runTick(), wait);
             });
     }
 
-    private async tick(): Promise<void> {
+    private async tick(read: boolean): Promise<void> {
         const session = this.session;
         if (!this.api || !session) {
             return;
         }
         const since = Date.now();
         try {
-            // renew at half of the lifetime, so a few failed attempts do not cost the login
-            if (Date.now() > session.obtainedAt + (session.expiresAt - session.obtainedAt) / 2) {
+            // While polling: renew at half of the lifetime, so a few failed attempts do not cost the login.
+            // Without polling: well before the refresh token expires is enough to keep the login.
+            const half = session.obtainedAt + (session.expiresAt - session.obtainedAt) / 2;
+            const idle = session.expiresAt + REFRESH_VALID_MS - IDLE_MARGIN_MS;
+            const due = this.pollMs === 0 ? Math.max(idle, half) : half;
+            if (Date.now() > due) {
                 await this.renew().catch(e => {
                     if (e instanceof AqaraError && TOKEN_CODES.includes(e.code)) {
                         throw e;
                     }
                     this.log.debug(`Renewing the tokens failed, next attempt with the next poll: ${text(e)}`);
                 });
+            }
+            if (!read) {
+                return;
             }
             await this.withToken(async () => {
                 if (Date.now() >= this.structureDue) {

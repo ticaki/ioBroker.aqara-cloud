@@ -25,7 +25,7 @@
     "connect": "Conectar",
     "headerSettings": "Ajustes",
     "pollInterval": "Intervalo de consulta (segundos)",
-    "pollIntervalHelp": "De 10 a 86400. Los valores solo se leen con este intervalo.",
+    "pollIntervalHelp": "De 10 a 86400. 0 desactiva la consulta: los valores se leen una vez al iniciar y al pulsar «refresh», y el inicio de sesión se renueva cada 29 días.",
     "allResources": "Crear todos los recursos",
     "allResourcesHelp": "Crear también los recursos para los que la nube aún no ha entregado un valor",
     "keysValid": "Las credenciales son válidas.",

@@ -28,7 +28,11 @@ var import_aqara_api = require("./lib/aqara-api");
 var import_resources = require("./lib/resources");
 const SESSION_ID = "info.tokenExpires";
 const STRUCTURE_MS = 30 * 6e4;
+const DEFAULT_POLL_S = 300;
 const MIN_POLL_S = 10;
+const REFRESH_VALID_MS = 30 * 24 * 36e5;
+const IDLE_MARGIN_MS = 8 * 24 * 36e5;
+const IDLE_CHECK_MS = 36e5;
 const MAX_POLL_S = 86400;
 const MAX_WAIT_MS = 36e5;
 const MIN_REFRESH_MS = 1e4;
@@ -43,7 +47,7 @@ class AqaraCloud extends utils.Adapter {
   api;
   session;
   timer;
-  pollMs = 6e4;
+  pollMs = DEFAULT_POLL_S * 1e3;
   backoff = 1;
   busy = false;
   again = false;
@@ -110,8 +114,13 @@ class AqaraCloud extends utils.Adapter {
       await this.writeObject(id, { type: "folder", common: { name }, native: {} });
     }
     const seconds = Number(this.config.pollInterval);
-    const valid = Number.isFinite(seconds) && seconds > 0;
-    this.pollMs = (valid ? Math.min(Math.max(seconds, MIN_POLL_S), MAX_POLL_S) : 60) * 1e3;
+    const raw = this.config.pollInterval;
+    if (raw === 0 || raw === "0") {
+      this.pollMs = 0;
+    } else {
+      const valid = Number.isFinite(seconds) && seconds > 0;
+      this.pollMs = (valid ? Math.min(Math.max(seconds, MIN_POLL_S), MAX_POLL_S) : DEFAULT_POLL_S) * 1e3;
+    }
     const keys = this.keysOf(this.config);
     if (!keys) {
       this.log.warn("App ID, Key ID or App Key is missing: open the settings of the instance");
@@ -126,6 +135,11 @@ class AqaraCloud extends utils.Adapter {
       return;
     }
     this.api.accessToken = this.session.accessToken;
+    if (this.pollMs === 0) {
+      this.log.info(
+        'Polling is switched off (interval 0): everything is read once now and when "refresh" is pressed; the login is renewed every 29 days'
+      );
+    }
     this.runTick();
   }
   keysOf(data) {
@@ -260,15 +274,20 @@ class AqaraCloud extends utils.Adapter {
     return true;
   }
   // ---------------------------------------------------------------- polling
-  runTick() {
+  /**
+   * Starts one round with the cloud, or notes that another one is wanted while one is running.
+   *
+   * @param read false if only the tokens are to be looked after, as polling is switched off
+   */
+  runTick(read = true) {
     if (this.busy) {
-      this.again = true;
+      this.again ||= read;
       return;
     }
     this.clearTimeout(this.timer);
     this.timer = void 0;
     this.busy = true;
-    this.tick().catch((e) => this.log.error(`Reading from the cloud failed unexpectedly: ${text(e)}`)).finally(() => {
+    this.tick(read).catch((e) => this.log.error(`Reading from the cloud failed unexpectedly: ${text(e)}`)).finally(() => {
       this.busy = false;
       if (this.unloaded || !this.session) {
         return;
@@ -278,24 +297,34 @@ class AqaraCloud extends utils.Adapter {
         this.runTick();
         return;
       }
+      if (this.pollMs === 0) {
+        this.timer = this.setTimeout(() => this.runTick(false), IDLE_CHECK_MS);
+        return;
+      }
       const wait = Math.min(this.pollMs * this.backoff, Math.max(this.pollMs, MAX_WAIT_MS));
       this.timer = this.setTimeout(() => this.runTick(), wait);
     });
   }
-  async tick() {
+  async tick(read) {
     const session = this.session;
     if (!this.api || !session) {
       return;
     }
     const since = Date.now();
     try {
-      if (Date.now() > session.obtainedAt + (session.expiresAt - session.obtainedAt) / 2) {
+      const half = session.obtainedAt + (session.expiresAt - session.obtainedAt) / 2;
+      const idle = session.expiresAt + REFRESH_VALID_MS - IDLE_MARGIN_MS;
+      const due = this.pollMs === 0 ? Math.max(idle, half) : half;
+      if (Date.now() > due) {
         await this.renew().catch((e) => {
           if (e instanceof import_aqara_api.AqaraError && TOKEN_CODES.includes(e.code)) {
             throw e;
           }
           this.log.debug(`Renewing the tokens failed, next attempt with the next poll: ${text(e)}`);
         });
+      }
+      if (!read) {
+        return;
       }
       await this.withToken(async () => {
         if (Date.now() >= this.structureDue) {

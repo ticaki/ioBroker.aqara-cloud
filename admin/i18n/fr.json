@@ -25,7 +25,7 @@
     "connect": "Connecter",
     "headerSettings": "Paramètres",
     "pollInterval": "Intervalle d’interrogation (secondes)",
-    "pollIntervalHelp": "De 10 à 86400. Les valeurs ne sont lues qu’à cet intervalle.",
+    "pollIntervalHelp": "De 10 à 86400. 0 désactive l’interrogation : les valeurs sont lues une fois au démarrage et à l’appui sur « refresh », la connexion est alors renouvelée tous les 29 jours.",
     "allResources": "Créer toutes les ressources",
     "allResourcesHelp": "Créer aussi les ressources pour lesquelles le cloud n’a pas encore fourni de valeur",
     "keysValid": "Les identifiants sont valides.",

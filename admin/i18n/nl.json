@@ -25,7 +25,7 @@
     "connect": "Verbinden",
     "headerSettings": "Instellingen",
     "pollInterval": "Ophaalinterval (seconden)",
-    "pollIntervalHelp": "10 tot 86400. De waarden worden alleen met dit interval gelezen.",
+    "pollIntervalHelp": "10 tot 86400. 0 schakelt het opvragen uit: de waarden worden één keer bij de start en bij het indrukken van ‘refresh’ gelezen, de aanmelding wordt dan elke 29 dagen vernieuwd.",
     "allResources": "Alle resources aanmaken",
     "allResourcesHelp": "Ook resources aanmaken waarvoor de cloud nog geen waarde heeft geleverd",
     "keysValid": "De toegangsgegevens zijn geldig.",

@@ -61,7 +61,7 @@ The cloud reports success even if the account does not exist. If no code arrives
 
 | Setting | Meaning |
 | --- | --- |
-| Poll interval | Seconds between two reads of the values, 10 to 86400. Default: 60. |
+| Poll interval | Seconds between two reads of the values, 10 to 86400. Default: 300. `0` switches polling off: the adapter reads everything once at the start and when `refresh` is pressed, and renews the login every 29 days, well before it would expire. That is enough to start scenes and to use buttons. |
 | Create all resources | Also create states for resources for which the cloud has not delivered a value yet. |
 
 ### States
@@ -93,6 +93,10 @@ The cloud reports success even if the account does not exist. If no code arrives
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) Added: poll interval 0 switches polling off; everything is read once at the start, the login is renewed every 29 days
+- (ticaki) Changed: new instances poll every 300 seconds instead of every 60, as Aqara limits the number of requests of an account
+
 ### 0.1.0 (2026-12-29)
 - (ticaki) Added: the devices of the Aqara account with the values of their resources, writable where Aqara allows it
 - (ticaki) Added: scenes as buttons, automations as switches to enable and disable them

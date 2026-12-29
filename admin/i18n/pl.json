@@ -25,7 +25,7 @@
     "connect": "Połącz",
     "headerSettings": "Ustawienia",
     "pollInterval": "Interwał odpytywania (sekundy)",
-    "pollIntervalHelp": "Od 10 do 86400. Wartości są odczytywane tylko w tym odstępie.",
+    "pollIntervalHelp": "Od 10 do 86400. 0 wyłącza odpytywanie: wartości są odczytywane raz przy starcie i po naciśnięciu „refresh”, a logowanie jest wtedy odnawiane co 29 dni.",
     "allResources": "Twórz wszystkie zasoby",
     "allResourcesHelp": "Twórz także zasoby, dla których chmura nie dostarczyła jeszcze wartości",
     "keysValid": "Dane dostępowe są prawidłowe.",

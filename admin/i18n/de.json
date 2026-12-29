@@ -25,7 +25,7 @@
     "connect": "Verbinden",
     "headerSettings": "Einstellungen",
     "pollInterval": "Abfrageintervall (Sekunden)",
-    "pollIntervalHelp": "10 bis 86400. Die Werte werden nur in diesem Abstand gelesen.",
+    "pollIntervalHelp": "10 bis 86400. 0 schaltet die Abfrage aus: Die Werte werden einmal beim Start und beim Drücken von „refresh“ gelesen, die Anmeldung wird dann alle 29 Tage erneuert.",
     "allResources": "Alle Ressourcen anlegen",
     "allResourcesHelp": "Auch Ressourcen anlegen, für die die Cloud noch keinen Wert geliefert hat",
     "keysValid": "Die Zugangsdaten sind gültig.",

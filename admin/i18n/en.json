@@ -25,7 +25,7 @@
     "connect": "Connect",
     "headerSettings": "Settings",
     "pollInterval": "Poll interval (seconds)",
-    "pollIntervalHelp": "10 to 86400. The values are only read at this interval.",
+    "pollIntervalHelp": "10 to 86400. 0 switches polling off: the values are read once at the start and when \"refresh\" is pressed, the login is then renewed every 29 days.",
     "allResources": "Create all resources",
     "allResourcesHelp": "Also create resources for which the cloud has not delivered a value yet",
     "keysValid": "The credentials are valid.",

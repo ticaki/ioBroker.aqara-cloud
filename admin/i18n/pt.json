@@ -25,7 +25,7 @@
     "connect": "Ligar",
     "headerSettings": "Definições",
     "pollInterval": "Intervalo de consulta (segundos)",
-    "pollIntervalHelp": "De 10 a 86400. Os valores só são lidos neste intervalo.",
+    "pollIntervalHelp": "De 10 a 86400. 0 desliga a consulta: os valores são lidos uma vez no arranque e ao premir «refresh», e o início de sessão é então renovado a cada 29 dias.",
     "allResources": "Criar todos os recursos",
     "allResourcesHelp": "Criar também recursos para os quais a nuvem ainda não forneceu um valor",
     "keysValid": "As credenciais são válidas.",

@@ -62,7 +62,7 @@ Die Cloud meldet auch dann Erfolg, wenn es das Konto nicht gibt. Kommt kein Code
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| Abfrageintervall | Sekunden zwischen zwei Abfragen der Werte, 10 bis 86400. Vorgabe: 60. |
+| Abfrageintervall | Sekunden zwischen zwei Abfragen der Werte, 10 bis 86400. Vorgabe: 300. `0` schaltet die Abfrage aus: Der Adapter liest alles einmal beim Start und beim Drücken von `refresh` und erneuert die Anmeldung alle 29 Tage, deutlich bevor sie ablaufen würde. Das genügt, um Szenen zu starten und Buttons zu nutzen. |
 | Alle Ressourcen anlegen | Auch States für Ressourcen anlegen, für die die Cloud noch keinen Wert geliefert hat. |
 
 ### States

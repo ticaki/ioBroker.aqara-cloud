@@ -25,7 +25,7 @@
     "connect": "连接",
     "headerSettings": "设置",
     "pollInterval": "轮询间隔（秒）",
-    "pollIntervalHelp": "范围 10 到 86400。数值仅按此间隔读取。",
+    "pollIntervalHelp": "范围 10 到 86400。0 表示关闭轮询：仅在启动时和按下“refresh”时读取一次数值，登录则每 29 天续期一次。",
     "allResources": "创建所有资源",
     "allResourcesHelp": "同时为云端尚未提供数值的资源创建对象",
     "keysValid": "凭据有效。",

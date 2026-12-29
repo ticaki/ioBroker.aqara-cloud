@@ -246,7 +246,7 @@
             "type": "number",
             "label": "pollInterval",
             "help": "pollIntervalHelp",
-            "min": 10,
+            "min": 0,
             "max": 86400,
             "newLine": true,
             "xs": 12,
