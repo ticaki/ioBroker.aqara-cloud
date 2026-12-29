@@ -93,7 +93,7 @@ The cloud reports success even if the account does not exist. If no code arrives
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.1.0 (2026-12-29)
 - (ticaki) Added: the devices of the Aqara account with the values of their resources, writable where Aqara allows it
 - (ticaki) Added: scenes as buttons, automations as switches to enable and disable them
 - (ticaki) Added: sign-in by the code Aqara sends to the account, the tokens are stored encrypted and renewed
