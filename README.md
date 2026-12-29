@@ -25,12 +25,21 @@ The adapter is a private project. It is not connected with Aqara and not an offi
 
 Three values are needed. All of them come from the developer console.
 
-1. Sign in at the [Aqara developer console](https://developer.aqara.com/console).
-2. Open **Manage Project** and choose a project. The demo project ("DEMO APPLICATION") that already exists in the console works. A project of your own has to pass a
-   review first, which can take several weeks.
-3. Set the region of the project to the region of your Aqara account, for example Europe. The keys are only valid at
-   the server of that region.
-4. Copy **App ID**, **Key ID** (starts with `K.`) and **App Key** of the project.
+1. Sign in at the [Aqara developer console](https://developer.aqara.com/console) and open **Manage Project**. The
+   column **appId** shows the App ID of every project.
+
+   ![List of the projects with their App ID](docs/img/console-projects.png)
+
+2. Open a project. The project "DEMO APPLICATION" that already exists in the console works and is approved. A project
+   of your own has to pass a review first, which can take several weeks; until then its keys are rejected.
+
+   ![A project with the tabs Overview and Key management](docs/img/console-project.png)
+
+3. Open the tab **Key management** and choose the **Server** of your Aqara account, for example Europe. The table below
+   shows the **Key Id** (starts with `K.`) and the **Key**, which is the App Key. The keys are only valid at the server
+   chosen here; choose the same region in the adapter.
+
+   ![Key management with the choice of the server](docs/img/console-keys.png)
 
 ### Set up the adapter
 

@@ -21,16 +21,26 @@ Der Adapter ist ein privates Projekt. Er steht in keiner Verbindung zu Aqara und
 - Zugang zur [Aqara-Entwicklerkonsole](https://developer.aqara.com/console)
 - Internetzugang für den ioBroker-Server
 
-### App ID, Key ID und App Key besorgen
+### App ID, Key ID und App Key holen
 
-Es werden drei Werte gebraucht. Alle stammen aus der Entwicklerkonsole.
+Benötigt werden drei Werte. Alle stammen aus der Entwicklerkonsole.
 
-1. An der [Aqara-Entwicklerkonsole](https://developer.aqara.com/console) anmelden.
-2. **Manage Project** öffnen und ein Projekt wählen. Das in der Konsole bereits vorhandene Demo-Projekt („DEMO
-   APPLICATION“) funktioniert. Ein eigenes Projekt muss erst eine Prüfung durchlaufen, was mehrere Wochen dauern kann.
-3. Die Region des Projekts auf die Region deines Aqara-Kontos stellen, zum Beispiel Europa. Die Keys gelten nur am
-   Server dieser Region.
-4. **App ID**, **Key ID** (beginnt mit `K.`) und **App Key** des Projekts kopieren.
+1. In der [Aqara-Entwicklerkonsole](https://developer.aqara.com/console) anmelden und **Manage Project** öffnen. Die
+   Spalte **appId** zeigt die App ID jedes Projekts.
+
+   ![Liste der Projekte mit ihrer App ID](../img/console-projects.png)
+
+2. Ein Projekt öffnen. Das in der Konsole bereits vorhandene Projekt „DEMO APPLICATION“ funktioniert und ist
+   freigegeben. Ein eigenes Projekt muss erst eine Prüfung durchlaufen, was mehrere Wochen dauern kann; bis dahin
+   werden seine Keys abgelehnt.
+
+   ![Ein Projekt mit den Reitern Overview und Key management](../img/console-project.png)
+
+3. Den Reiter **Key management** öffnen und bei **Server** den Server deines Aqara-Kontos wählen, zum Beispiel Europe.
+   Die Tabelle darunter zeigt die **Key Id** (beginnt mit `K.`) und den **Key**, das ist der App Key. Die Keys gelten
+   nur an dem hier gewählten Server; im Adapter dieselbe Region wählen.
+
+   ![Key management mit der Wahl des Servers](../img/console-keys.png)
 
 ### Adapter einrichten
 
