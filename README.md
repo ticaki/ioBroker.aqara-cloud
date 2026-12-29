@@ -128,7 +128,7 @@ Aqara does not document this interface. A firmware update of the sensor can chan
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-29)
 - (ticaki) Added: an FP2 can be coupled locally in the settings: presence, zones and illuminance then come straight from the sensor
 - (ticaki) Added: poll interval 0 switches polling off; everything is read once at the start, the login is renewed every 29 days
 - (ticaki) Changed: new instances poll every 300 seconds instead of every 60, as Aqara limits the number of requests of an account
