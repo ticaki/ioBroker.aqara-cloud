@@ -18,9 +18,7 @@ admin/i18n/*/flat.txt
 
 .commitinfo
 
-# handover notes, the notes for the request to latest and credentials stay local
-HANDOFF.md
-LATEST.md
+# credentials stay local
 config.json
 token.json
 .screenshots/
