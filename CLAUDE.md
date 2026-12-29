@@ -13,6 +13,6 @@ cloud, there is no local way.
 - If `HANDOFF.md` exists (local, not in git), read it first: API access, what is verified, problems so far.
 - `tools/aqara-test.ts` is a working reference for signature, login and scenes. It reads `config.json` / `token.json`
   next to itself; both are ignored by git. Never commit credentials, tokens or scene ids of a user.
-- `LATEST.md` lists what the reviewers of the ioBroker repository look for. Read it before writing the adapter, not only
-  before the request to add it to latest.
+- If `LATEST.md` exists (local, not in git, in German), it lists what the reviewers of the ioBroker repository look for
+  and the steps to the request to add the adapter to latest. Read it before changing the adapter.
 - Commit and push only when the author asks for it.
