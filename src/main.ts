@@ -1302,6 +1302,11 @@ class AqaraCloud extends utils.Adapter {
             }
             return { error: 'cloudError', args: ['?'] };
         }
+        // rare and with a consequence the user has to remember, so it is logged where every log level shows it
+        this.log.warn(
+            `${this.nameOf(coupling)} at ${ip} is coupled locally${kept ? ' with a token that was kept' : ''}. ` +
+                'Its token is stored in the objects of this instance: uncouple it before you delete the instance',
+        );
         this.connectLocal(coupling);
         return { result: 'fp2Coupled' };
     }
@@ -1332,13 +1337,18 @@ class AqaraCloud extends utils.Adapter {
             if (!(e instanceof Fp2Error) || e.status !== FP2_STATUS_BAD_TOKEN) {
                 coupling.stopped = false;
                 this.connectLocal(coupling);
+                this.log.warn(
+                    `${this.nameOf(coupling)} could not be uncoupled, it does not answer: the token stays stored`,
+                );
                 return { error: 'fp2UncoupleFailed' };
             }
+            this.log.warn(`${this.nameOf(coupling)} no longer knows the stored token, it is removed here`);
         }
         this.fp2.delete(coupling.serialNumber);
         await this.saveCouplings(coupling.serialNumber);
         const base = this.deviceBase(fp2Did(coupling.serialNumber));
         await this.writeValue(`${base}.localConnected`, false);
+        this.log.warn(`${this.nameOf(coupling)} is uncoupled: its token is given back and removed from this instance`);
         return { result: 'fp2Uncoupled' };
     }
 
