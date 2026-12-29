@@ -1,0 +1,81 @@
+![Logo](../../admin/aqara-cloud.png)
+# ioBroker.aqara-cloud
+
+## Aqara-Cloud-Adapter für ioBroker
+
+**[English description](../../README.md)**
+
+Dieser Adapter verbindet ioBroker über die Aqara Open API v3 mit der Cloud von [Aqara](https://www.aqara.com). Er
+
+- zeigt die Geräte deines Kontos mit den Werten ihrer Ressourcen und schreibt die schreibbaren,
+- startet Szenen,
+- schaltet Automationen ein und aus.
+
+Szenen und Automationen lassen sich damit nicht anlegen oder bearbeiten; das bleibt in der Aqara-App.
+
+Der Adapter ist ein privates Projekt. Er steht in keiner Verbindung zu Aqara und ist kein offizielles Produkt von Aqara.
+
+### Voraussetzungen
+
+- Ein Aqara-Konto mit Geräten in der Aqara-App
+- Zugang zur [Aqara-Entwicklerkonsole](https://developer.aqara.com/console)
+- Internetzugang für den ioBroker-Server
+
+### App ID, Key ID und App Key besorgen
+
+Es werden drei Werte gebraucht. Alle stammen aus der Entwicklerkonsole.
+
+1. An der [Aqara-Entwicklerkonsole](https://developer.aqara.com/console) anmelden.
+2. Ein Projekt öffnen. Das in der Konsole bereits vorhandene Demo-Projekt funktioniert. Ein eigenes Projekt muss erst
+   eine Prüfung durchlaufen, was mehrere Wochen dauern kann.
+3. Die Region des Projekts auf die Region deines Aqara-Kontos stellen, zum Beispiel Europa. Die Keys gelten nur am
+   Server dieser Region.
+4. **App ID**, **Key ID** (beginnt mit `K.`) und **App Key** des Projekts kopieren.
+
+### Adapter einrichten
+
+1. Eine Instanz anlegen und sicherstellen, dass sie läuft; nur dann funktionieren die Schaltflächen der Einstellungen.
+2. Server-Region wählen und App ID, Key ID, App Key und dein Aqara-Konto (E-Mail-Adresse oder Telefonnummer) eintragen.
+3. **Zugangsdaten prüfen** drücken.
+4. **Code anfordern** drücken. Aqara schickt einen Code an dein Konto.
+5. Den Code eintragen und **Verbinden** drücken.
+6. Die Einstellungen speichern.
+
+Die Cloud meldet auch dann Erfolg, wenn es das Konto nicht gibt. Kommt kein Code an, prüfe das Konto.
+
+| Fehler | Bedeutung |
+| --- | --- |
+| 106 | Die Keys gelten an diesem Server nicht: falscher Wert, falsche Region oder das Projekt ist nicht freigegeben. |
+| 108 | Die Keys sind gültig, aber der Access-Token fehlt, ist falsch oder abgelaufen. Mit einem neuen Code anmelden. |
+
+### Einstellungen
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| Abfrageintervall | Sekunden zwischen zwei Abfragen der Werte, 10 bis 86400. Vorgabe: 60. |
+| Alle Ressourcen anlegen | Auch States für Ressourcen anlegen, für die die Cloud noch keinen Wert geliefert hat. |
+
+### States
+
+| State | Bedeutung |
+| --- | --- |
+| `info.connection` | Der Adapter ist mit der Aqara-Cloud verbunden. |
+| `info.tokenExpires` | Wann der aktuelle Access-Token abläuft. |
+| `refresh` | Button: Geräte, Szenen und Automationen neu einlesen. |
+| `devices.<did>.unreach` | Das Gerät ist nicht erreichbar (offline). |
+| `devices.<did>.model` | Modell des Geräts. |
+| `devices.<did>.firmware` | Firmware-Version des Geräts. |
+| `devices.<did>.<Ressourcen-ID>` | Wert einer Ressource, schreibbar, wenn die Ressource das erlaubt. Punkte der Ressourcen-ID werden durch `_` ersetzt. Einstellungen eines Geräts haben eine Rolle mit `.setting`; eine Ressource, die nur etwas auslöst, ist ein Button. |
+| `scenes.<sceneId>` | Button: Szene starten. Der Name des States ist der Name der Szene. |
+| `automations.<linkageId>.enabled` | Automation ein- oder ausschalten. |
+
+### Hinweise
+
+- Der Adapter fragt nur ab. Die Cloud schickt ihm keine Änderungen, ein neuer Wert erscheint also spätestens mit der
+  nächsten Abfrage.
+- Geräte, Szenen und Automationen werden alle 30 Minuten neu eingelesen und wenn `refresh` gedrückt wird. Neue Szenen
+  und der Zustand einer in der Aqara-App geschalteten Automation erscheinen dann.
+- Aqara begrenzt die Zahl der Anfragen eines Kontos. Jede Abfrage kostet eine Anfrage je 20 Geräte, wähle das
+  Intervall also nicht kürzer als nötig.
+- Der Access-Token gilt 7 Tage und wird automatisch erneuert. Schlägt das fehl, melde dich mit einem neuen Code an.
+- Szenen und schreibbare Ressourcen haben echte Auswirkungen in deinem Zuhause.

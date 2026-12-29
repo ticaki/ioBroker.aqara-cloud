@@ -1,0 +1,270 @@
+{
+    "i18n": true,
+    "type": "panel",
+    "items": {
+        "_headerCredentials": {
+            "type": "header",
+            "text": "headerCredentials",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_keysHint": {
+            "type": "staticText",
+            "text": "keysHint",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_console": {
+            "type": "staticLink",
+            "label": "openConsole",
+            "href": "https://developer.aqara.com/console",
+            "button": true,
+            "variant": "outlined",
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "region": {
+            "type": "select",
+            "label": "region",
+            "help": "regionHelp",
+            "options": [
+                {
+                    "value": "eu",
+                    "label": "region_eu"
+                },
+                {
+                    "value": "us",
+                    "label": "region_us"
+                },
+                {
+                    "value": "cn",
+                    "label": "region_cn"
+                },
+                {
+                    "value": "kr",
+                    "label": "region_kr"
+                },
+                {
+                    "value": "ru",
+                    "label": "region_ru"
+                },
+                {
+                    "value": "sg",
+                    "label": "region_sg"
+                }
+            ],
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "appId": {
+            "type": "text",
+            "label": "appId",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "keyId": {
+            "type": "text",
+            "label": "keyId",
+            "help": "keyIdHelp",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "appKey": {
+            "type": "password",
+            "label": "appKey",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "account": {
+            "type": "text",
+            "label": "account",
+            "help": "accountHelp",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "_checkKeys": {
+            "type": "sendTo",
+            "label": "checkKeys",
+            "command": "checkKeys",
+            "jsonData": "{\"region\":\"${data.region}\",\"appId\":\"${data.appId}\",\"keyId\":\"${data.keyId}\",\"appKey\":\"${data.appKey}\"}",
+            "result": {
+                "keysValid": "keysValid"
+            },
+            "error": {
+                "missingKeys": "missingKeys",
+                "keysInvalid": "keysInvalid",
+                "notReachable": "notReachable",
+                "cloudError": "cloudError"
+            },
+            "variant": "contained",
+            "color": "primary",
+            "showProcess": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_headerLogin": {
+            "type": "header",
+            "text": "headerLogin",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_loginHint": {
+            "type": "staticText",
+            "text": "loginHint",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_aliveHint": {
+            "type": "staticText",
+            "text": "instanceHint",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_requestCode": {
+            "type": "sendTo",
+            "label": "requestCode",
+            "command": "requestCode",
+            "jsonData": "{\"region\":\"${data.region}\",\"appId\":\"${data.appId}\",\"keyId\":\"${data.keyId}\",\"appKey\":\"${data.appKey}\",\"account\":\"${data.account}\"}",
+            "result": {
+                "codeRequested": "codeRequested"
+            },
+            "error": {
+                "missingAccount": "missingAccount",
+                "missingKeys": "missingKeys",
+                "keysInvalid": "keysInvalid",
+                "notReachable": "notReachable",
+                "cloudError": "cloudError"
+            },
+            "variant": "contained",
+            "color": "primary",
+            "showProcess": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "authCode": {
+            "type": "text",
+            "label": "authCode",
+            "doNotSave": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_login": {
+            "type": "sendTo",
+            "label": "connect",
+            "command": "login",
+            "jsonData": "{\"region\":\"${data.region}\",\"appId\":\"${data.appId}\",\"keyId\":\"${data.keyId}\",\"appKey\":\"${data.appKey}\",\"account\":\"${data.account}\",\"authCode\":\"${data.authCode || ''}\"}",
+            "result": {
+                "loggedIn": "loggedIn",
+                "loggedInSave": "loggedInSave"
+            },
+            "error": {
+                "missingAccount": "missingAccount",
+                "missingCode": "missingCode",
+                "codeInvalid": "codeInvalid",
+                "missingKeys": "missingKeys",
+                "keysInvalid": "keysInvalid",
+                "notReachable": "notReachable",
+                "cloudError": "cloudError"
+            },
+            "variant": "contained",
+            "color": "primary",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_headerSettings": {
+            "type": "header",
+            "text": "headerSettings",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "pollInterval": {
+            "type": "number",
+            "label": "pollInterval",
+            "help": "pollIntervalHelp",
+            "min": 10,
+            "max": 86400,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "allResources": {
+            "type": "checkbox",
+            "label": "allResources",
+            "help": "allResourcesHelp",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        }
+    }
+}

@@ -1,0 +1,112 @@
+![Logo](admin/aqara-cloud.png)
+# ioBroker.aqara-cloud
+
+## Aqara Cloud adapter for ioBroker
+
+**[Deutsche Anleitung](docs/de/README.md)**
+
+This adapter connects ioBroker to the cloud of [Aqara](https://www.aqara.com) through the Aqara Open API v3. It
+
+- shows the devices of your account with the values of their resources, and writes those that can be written,
+- starts scenes,
+- switches automations on and off.
+
+Creating or editing scenes and automations is not possible; this stays in the Aqara app.
+
+The adapter is a private project. It is not connected with Aqara and not an official product of Aqara.
+
+### Requirements
+
+- An Aqara account with devices in the Aqara app
+- Access to the [Aqara developer console](https://developer.aqara.com/console)
+- Internet access for the ioBroker server
+
+### Get App ID, Key ID and App Key
+
+Three values are needed. All of them come from the developer console.
+
+1. Sign in at the [Aqara developer console](https://developer.aqara.com/console).
+2. Open a project. The demo project that already exists in the console works. A project of your own has to pass a
+   review first, which can take several weeks.
+3. Set the region of the project to the region of your Aqara account, for example Europe. The keys are only valid at
+   the server of that region.
+4. Copy **App ID**, **Key ID** (starts with `K.`) and **App Key** of the project.
+
+### Set up the adapter
+
+1. Add an instance and make sure it is running; the buttons of the settings only work then.
+2. Choose the server region and enter App ID, Key ID, App Key and your Aqara account (e-mail address or phone number).
+3. Press **Check credentials**.
+4. Press **Request code**. Aqara sends a code to your account.
+5. Enter the code and press **Connect**.
+6. Save the settings.
+
+The cloud reports success even if the account does not exist. If no code arrives, check the account.
+
+| Error | Meaning |
+| --- | --- |
+| 106 | The keys are not valid at this server: wrong value, wrong region, or the project is not approved. |
+| 108 | The keys are valid, but the access token is missing, wrong or expired. Sign in again with a new code. |
+
+### Settings
+
+| Setting | Meaning |
+| --- | --- |
+| Poll interval | Seconds between two reads of the values, 10 to 86400. Default: 60. |
+| Create all resources | Also create states for resources for which the cloud has not delivered a value yet. |
+
+### States
+
+| State | Meaning |
+| --- | --- |
+| `info.connection` | The adapter is connected to the Aqara cloud. |
+| `info.tokenExpires` | When the current access token expires. |
+| `refresh` | Button: read devices, scenes and automations again. |
+| `devices.<did>.unreach` | The device is not reachable (offline). |
+| `devices.<did>.model` | Model of the device. |
+| `devices.<did>.firmware` | Firmware version of the device. |
+| `devices.<did>.<resource id>` | Value of a resource, writable if the resource allows it. Dots of the resource ID are replaced by `_`. Settings of a device have a role with `.setting`; a resource that only triggers something is a button. |
+| `scenes.<sceneId>` | Button: start the scene. The name of the state is the name of the scene. |
+| `automations.<linkageId>.enabled` | Switch the automation on or off. |
+
+### Notes
+
+- The adapter only polls. The cloud does not push changes to it, so a new value shows up after the next poll at the latest.
+- Devices, scenes and automations are read again every 30 minutes and when `refresh` is pressed. New scenes and the
+  state of an automation that was switched in the Aqara app show up then.
+- Aqara limits the number of requests of an account. Every poll costs one request per 20 devices, so do not choose
+  the interval shorter than you need.
+- The access token is valid for 7 days and is renewed automatically. If the renewal fails, sign in again with a new code.
+- Scenes and writable resources have real effects in your home.
+
+## Changelog
+<!--
+    Placeholder for the next version (at the beginning of the line):
+    ### **WORK IN PROGRESS**
+-->
+### **WORK IN PROGRESS**
+* (ticaki) initial release
+
+## License
+
+MIT License
+
+Copyright (c) 2026 ticaki <github@renopoint.de>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

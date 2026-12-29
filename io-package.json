@@ -1,0 +1,132 @@
+{
+    "common": {
+        "name": "aqara-cloud",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "первый выпуск",
+                "pt": "versão inicial",
+                "nl": "eerste uitgave",
+                "fr": "première version",
+                "it": "versione iniziale",
+                "es": "versión inicial",
+                "pl": "pierwsze wydanie",
+                "uk": "перший випуск",
+                "zh-cn": "初始版本"
+            }
+        },
+        "titleLang": {
+            "en": "Aqara Cloud",
+            "de": "Aqara Cloud",
+            "ru": "Aqara Cloud",
+            "pt": "Aqara Cloud",
+            "nl": "Aqara Cloud",
+            "fr": "Aqara Cloud",
+            "it": "Aqara Cloud",
+            "es": "Aqara Cloud",
+            "pl": "Aqara Cloud",
+            "uk": "Aqara Cloud",
+            "zh-cn": "Aqara Cloud"
+        },
+        "desc": {
+            "en": "Devices, scenes and automations of the Aqara cloud (Aqara Open API)",
+            "de": "Geräte, Szenen und Automationen der Aqara-Cloud (Aqara Open API)",
+            "ru": "Устройства, сцены и автоматизации облака Aqara (Aqara Open API)",
+            "pt": "Dispositivos, cenas e automações da nuvem Aqara (Aqara Open API)",
+            "nl": "Apparaten, scènes en automatiseringen van de Aqara-cloud (Aqara Open API)",
+            "fr": "Appareils, scènes et automatisations du cloud Aqara (Aqara Open API)",
+            "it": "Dispositivi, scene e automazioni del cloud Aqara (Aqara Open API)",
+            "es": "Dispositivos, escenas y automatizaciones de la nube de Aqara (Aqara Open API)",
+            "pl": "Urządzenia, sceny i automatyzacje chmury Aqara (Aqara Open API)",
+            "uk": "Пристрої, сцени та автоматизації хмари Aqara (Aqara Open API)",
+            "zh-cn": "Aqara 云中的设备、场景和自动化（Aqara Open API）"
+        },
+        "authors": [
+            "ticaki <github@renopoint.de>"
+        ],
+        "keywords": [
+            "aqara",
+            "cloud",
+            "smart home",
+            "devices",
+            "scenes",
+            "automations",
+            "FP2"
+        ],
+        "licenseInformation": {
+            "license": "MIT",
+            "type": "free"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "aqara-cloud.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/ticaki/ioBroker.aqara-cloud/main/admin/aqara-cloud.png",
+        "readme": "https://github.com/ticaki/ioBroker.aqara-cloud/blob/main/README.md",
+        "docs": {
+            "en": "README.md",
+            "de": "docs/de/README.md"
+        },
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "iot-systems",
+        "compact": true,
+        "messagebox": true,
+        "connectionType": "cloud",
+        "dataSource": "poll",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=8.0.0"
+            }
+        ]
+    },
+    "protectedNative": [
+        "appKey"
+    ],
+    "encryptedNative": [
+        "appKey"
+    ],
+    "native": {
+        "region": "eu",
+        "appId": "",
+        "keyId": "",
+        "appKey": "",
+        "account": "",
+        "pollInterval": 60,
+        "allResources": false
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Connected to the Aqara cloud",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}
