@@ -26,7 +26,7 @@ The adapter is a private project. It is not connected with Aqara and not an offi
 Three values are needed. All of them come from the developer console.
 
 1. Sign in at the [Aqara developer console](https://developer.aqara.com/console).
-2. Open a project. The demo project that already exists in the console works. A project of your own has to pass a
+2. Open **Manage Project** and choose a project. The demo project ("DEMO APPLICATION") that already exists in the console works. A project of your own has to pass a
    review first, which can take several weeks.
 3. Set the region of the project to the region of your Aqara account, for example Europe. The keys are only valid at
    the server of that region.

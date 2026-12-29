@@ -26,8 +26,8 @@ Der Adapter ist ein privates Projekt. Er steht in keiner Verbindung zu Aqara und
 Es werden drei Werte gebraucht. Alle stammen aus der Entwicklerkonsole.
 
 1. An der [Aqara-Entwicklerkonsole](https://developer.aqara.com/console) anmelden.
-2. Ein Projekt öffnen. Das in der Konsole bereits vorhandene Demo-Projekt funktioniert. Ein eigenes Projekt muss erst
-   eine Prüfung durchlaufen, was mehrere Wochen dauern kann.
+2. **Manage Project** öffnen und ein Projekt wählen. Das in der Konsole bereits vorhandene Demo-Projekt („DEMO
+   APPLICATION“) funktioniert. Ein eigenes Projekt muss erst eine Prüfung durchlaufen, was mehrere Wochen dauern kann.
 3. Die Region des Projekts auf die Region deines Aqara-Kontos stellen, zum Beispiel Europa. Die Keys gelten nur am
    Server dieser Region.
 4. **App ID**, **Key ID** (beginnt mit `K.`) und **App Key** des Projekts kopieren.
