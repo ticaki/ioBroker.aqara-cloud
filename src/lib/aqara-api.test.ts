@@ -172,6 +172,22 @@ describe('client', () => {
         expect(sent.map(s => s.body.data.resources.length)).to.deep.equal([20, 20, 5]);
     });
 
+    it('pauses between two requests with the delay it was given', async () => {
+        const waited: number[] = [];
+        const api = new AqaraApi(keys, {
+            gap: 250,
+            delay: ms => {
+                waited.push(ms);
+                return Promise.resolve();
+            },
+            fetch: () => Promise.resolve({ status: 200, text: () => Promise.resolve(JSON.stringify(ok(''))) }),
+        });
+        api.accessToken = 'Tok';
+        await api.runScene('s1');
+        await api.runScene('s2');
+        expect(waited[0]).to.equal(250);
+    });
+
     it('fails every request after stop', async () => {
         const { api, sent } = fake([]);
         api.accessToken = 'Tok';

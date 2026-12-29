@@ -171,7 +171,10 @@ class AqaraCloud extends utils.Adapter {
     }
 
     private createApi(keys: AqaraKeys): AqaraApi {
-        return new AqaraApi(keys, { onTokens: tokens => this.saveSession(keys, tokens) });
+        return new AqaraApi(keys, {
+            delay: ms => this.delay(ms),
+            onTokens: tokens => this.saveSession(keys, tokens),
+        });
     }
 
     // ---------------------------------------------------------------- session
@@ -558,8 +561,7 @@ class AqaraCloud extends utils.Adapter {
         const id = `devices.${safeId(did)}.${resourceStateId(resourceId)}`;
         if (!this.targets.has(id)) {
             const mapping = mapResource(resourceId, info, sample);
-            await this.dropStale(id, mapping.common);
-            await this.writeObject(id, { type: 'state', common: mapping.common, native: { did, resourceId } });
+            await this.writeResourceObject(id, mapping.common, { did, resourceId });
             this.targets.set(id, { kind: 'resource', did, resourceId, mapping });
             this.known.add(id);
         }
@@ -567,28 +569,44 @@ class AqaraCloud extends utils.Adapter {
     }
 
     /**
-     * Removes limits, states, unit and description an older run wrote and the current description no longer has.
-     * extendObject only adds and overwrites, so they would stay: a button would keep the states of an enum.
+     * Writes the object of a resource. Normally through extendObject. That only adds and overwrites, so limits,
+     * states, unit or description of an older run would stay: a button would keep the states of an enum, and an enum
+     * that lost a value would keep it. Overwriting a key that is gone with null is no way out: the controller
+     * compares every value with a min or max that is not undefined, and null counts as 0 there. In that case the
+     * object is read and written back at once in its final form, with nothing in between that waits.
      *
      * @param id id without namespace
      * @param common what the state looks like now
+     * @param native ids of the device and the resource
      */
-    private async dropStale(id: string, common: ioBroker.StateCommon): Promise<void> {
+    private async writeResourceObject(
+        id: string,
+        common: ioBroker.StateCommon,
+        native: Record<string, string>,
+    ): Promise<void> {
+        const wanted: ioBroker.PartialObject = { type: 'state', common, native };
         const object = await this.getObjectAsync(id);
-        if (object?.type !== 'state') {
-            return;
-        }
-        const stale = (['states', 'min', 'max', 'unit', 'desc'] as const).filter(
-            key => object.common[key] !== undefined && common[key] === undefined,
-        );
-        if (stale.length === 0) {
+        const stale =
+            object?.type === 'state'
+                ? (['states', 'min', 'max', 'unit', 'desc'] as const).filter(
+                      key =>
+                          object.common[key] !== undefined &&
+                          (common[key] === undefined ||
+                              (key === 'states' && JSON.stringify(object.common[key]) !== JSON.stringify(common[key]))),
+                  )
+                : [];
+        if (object?.type !== 'state' || stale.length === 0) {
+            await this.writeObject(id, wanted);
             return;
         }
         for (const key of stale) {
             delete object.common[key];
         }
-        // everything else, custom settings included, is written back unchanged
+        // everything the adapter does not describe, custom settings included, stays as it was read
+        Object.assign(object.common, common);
+        Object.assign(object.native, native);
         await this.setObject(id, object);
+        this.objects.set(id, JSON.stringify(wanted));
     }
 
     /** Deletes objects of devices, scenes and automations the cloud no longer has. */
@@ -831,6 +849,8 @@ class AqaraCloud extends utils.Adapter {
             this.unloaded = true;
             this.clearTimeout(this.timer);
             this.api?.stop();
+            // nobody else resets the state if the adapter does not run under the controller
+            this.setState('info.connection', false, true).catch(() => undefined);
         } finally {
             callback();
         }

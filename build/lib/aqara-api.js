@@ -72,6 +72,7 @@ class AqaraApi {
     this.fetch = options.fetch ?? fetch;
     this.timeout = options.timeout ?? 15e3;
     this.gap = options.gap ?? 250;
+    this.delay = options.delay;
     this.onTokens = options.onTokens;
   }
   keys;
@@ -80,6 +81,7 @@ class AqaraApi {
   fetch;
   timeout;
   gap;
+  delay;
   onTokens;
   queue = Promise.resolve();
   stopped = false;
@@ -108,10 +110,10 @@ class AqaraApi {
     return run;
   }
   pause() {
-    if (this.stopped || this.gap <= 0) {
+    if (this.stopped || this.gap <= 0 || !this.delay) {
       return Promise.resolve();
     }
-    return new Promise((resolve) => setTimeout(resolve, this.gap));
+    return this.delay(this.gap);
   }
   async send(intent, data, withToken) {
     if (this.stopped) {

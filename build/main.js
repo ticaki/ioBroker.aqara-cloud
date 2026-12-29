@@ -136,7 +136,10 @@ class AqaraCloud extends utils.Adapter {
     return JSON.stringify(this.keysOf(this.config)) === JSON.stringify(keys);
   }
   createApi(keys) {
-    return new import_aqara_api.AqaraApi(keys, { onTokens: (tokens) => this.saveSession(keys, tokens) });
+    return new import_aqara_api.AqaraApi(keys, {
+      delay: (ms) => this.delay(ms),
+      onTokens: (tokens) => this.saveSession(keys, tokens)
+    });
   }
   // ---------------------------------------------------------------- session
   /**
@@ -483,35 +486,40 @@ class AqaraCloud extends utils.Adapter {
     const id = `devices.${(0, import_resources.safeId)(did)}.${(0, import_resources.resourceStateId)(resourceId)}`;
     if (!this.targets.has(id)) {
       const mapping = (0, import_resources.mapResource)(resourceId, info, sample);
-      await this.dropStale(id, mapping.common);
-      await this.writeObject(id, { type: "state", common: mapping.common, native: { did, resourceId } });
+      await this.writeResourceObject(id, mapping.common, { did, resourceId });
       this.targets.set(id, { kind: "resource", did, resourceId, mapping });
       this.known.add(id);
     }
     return id;
   }
   /**
-   * Removes limits, states, unit and description an older run wrote and the current description no longer has.
-   * extendObject only adds and overwrites, so they would stay: a button would keep the states of an enum.
+   * Writes the object of a resource. Normally through extendObject. That only adds and overwrites, so limits,
+   * states, unit or description of an older run would stay: a button would keep the states of an enum, and an enum
+   * that lost a value would keep it. Overwriting a key that is gone with null is no way out: the controller
+   * compares every value with a min or max that is not undefined, and null counts as 0 there. In that case the
+   * object is read and written back at once in its final form, with nothing in between that waits.
    *
    * @param id id without namespace
    * @param common what the state looks like now
+   * @param native ids of the device and the resource
    */
-  async dropStale(id, common) {
+  async writeResourceObject(id, common, native) {
+    const wanted = { type: "state", common, native };
     const object = await this.getObjectAsync(id);
-    if (object?.type !== "state") {
-      return;
-    }
-    const stale = ["states", "min", "max", "unit", "desc"].filter(
-      (key) => object.common[key] !== void 0 && common[key] === void 0
-    );
-    if (stale.length === 0) {
+    const stale = object?.type === "state" ? ["states", "min", "max", "unit", "desc"].filter(
+      (key) => object.common[key] !== void 0 && (common[key] === void 0 || key === "states" && JSON.stringify(object.common[key]) !== JSON.stringify(common[key]))
+    ) : [];
+    if (object?.type !== "state" || stale.length === 0) {
+      await this.writeObject(id, wanted);
       return;
     }
     for (const key of stale) {
       delete object.common[key];
     }
+    Object.assign(object.common, common);
+    Object.assign(object.native, native);
     await this.setObject(id, object);
+    this.objects.set(id, JSON.stringify(wanted));
   }
   /** Deletes objects of devices, scenes and automations the cloud no longer has. */
   async cleanup() {
@@ -724,6 +732,7 @@ class AqaraCloud extends utils.Adapter {
       this.unloaded = true;
       this.clearTimeout(this.timer);
       this.api?.stop();
+      this.setState("info.connection", false, true).catch(() => void 0);
     } finally {
       callback();
     }

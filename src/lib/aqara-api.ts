@@ -109,8 +109,10 @@ export interface AqaraApiOptions {
     fetch?: FetchLike;
     /** timeout of one request in ms */
     timeout?: number;
-    /** pause between two requests in ms */
+    /** pause between two requests in ms; only made if delay is given */
     gap?: number;
+    /** waits the given time; the adapter passes its own delay, which ends with the adapter */
+    delay?: (ms: number) => Promise<void>;
     /** called with new tokens before any further request is sent */
     onTokens?: (tokens: AqaraTokens) => Promise<void>;
 }
@@ -153,6 +155,7 @@ export class AqaraApi {
     private readonly fetch: FetchLike;
     private readonly timeout: number;
     private readonly gap: number;
+    private readonly delay?: (ms: number) => Promise<void>;
     private readonly onTokens?: (tokens: AqaraTokens) => Promise<void>;
     private queue: Promise<unknown> = Promise.resolve();
     private stopped = false;
@@ -170,6 +173,7 @@ export class AqaraApi {
         this.fetch = options.fetch ?? fetch;
         this.timeout = options.timeout ?? 15_000;
         this.gap = options.gap ?? 250;
+        this.delay = options.delay;
         this.onTokens = options.onTokens;
     }
 
@@ -200,10 +204,10 @@ export class AqaraApi {
     }
 
     private pause(): Promise<void> {
-        if (this.stopped || this.gap <= 0) {
+        if (this.stopped || this.gap <= 0 || !this.delay) {
             return Promise.resolve();
         }
-        return new Promise(resolve => setTimeout(resolve, this.gap));
+        return this.delay(this.gap);
     }
 
     private async send<T>(intent: string, data: unknown, withToken: boolean): Promise<T> {

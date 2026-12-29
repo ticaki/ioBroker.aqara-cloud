@@ -46,6 +46,13 @@ Diese Datei enthält nichts Privates und darf ins Repo. Veröffentlichen, PR und
 - Alle Ebenen darüber anlegen, bevor der State kommt. Unter einem State darf nichts liegen, unter einem Channel kein Device.
 - `extendObject` statt `setObject`. Verschwundene Szenen nur löschen, wenn `common.custom` leer ist, sonst behalten und im
   Log warnen. **Das war bei uns ein Fund.**
+- **Eine Stelle nutzt bewusst `setObject`** (`writeResourceObject` in `src/main.ts`), der Prüfer meldet sie als S5054.
+  Begründung für Reviewer: `extendObject` ergänzt nur. Beschreibt eine neue Version eine Ressource anders oder ändert
+  Aqara ein Enum, blieben alte `common.states`, `min`, `max`, `unit` oder `desc` im Objekt stehen. Mit `null`
+  überschreiben geht für wegfallende Schlüssel nicht: Der Controller vergleicht jeden Wert mit einem `min`/`max`, das
+  nicht `undefined` ist, und `null` zählt dort als 0, also Warnungen im Log. Deshalb in genau diesem Fall `getObject`
+  unmittelbar gefolgt von `setObject` mit dem fertigen Objekt; `common.custom` und alles Übrige bleibt, States und Werte
+  werden nie gelöscht. Im dev-server geprüft am 29.12.2026.
 - Eigene States nur bei `ack: false` verarbeiten und danach mit `ack: true` bestätigen, fremde nur bei `ack: true`.
 - Rollen nur aus der offiziellen Liste (`stateroles.md` in `ioBroker/ioBroker.docs`), Einheiten nicht vergessen.
 
