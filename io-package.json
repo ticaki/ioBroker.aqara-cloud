@@ -3,6 +3,19 @@
         "name": "aqara-cloud",
         "version": "0.0.1",
         "news": {
+            "0.1.0": {
+                "en": "The devices of the Aqara account with the values of their resources, writable where Aqara allows it\nScenes as buttons, automations as switches to enable and disable them\nSign-in by the code Aqara sends to the account, the tokens are stored encrypted and renewed\nFixed: `info.connection` is reset when the adapter stops",
+                "de": "Die Geräte des Aqara-Kontos mit den Werten ihrer Ressourcen, schreibbar, wo Aqara es erlaubt\nSzenen als Buttons, Automationen als Schalter zum Aktivieren und Deaktivieren\nAnmeldung mit dem Code, den Aqara an das Konto schickt; die Token werden verschlüsselt gespeichert und erneuert\nBehoben: `info.connection` wird zurückgesetzt, wenn der Adapter stoppt",
+                "ru": "Устройства учётной записи Aqara со значениями их ресурсов, с записью там, где это разрешает Aqara\nСцены в виде кнопок, автоматизации в виде переключателей для включения и отключения\nВход по коду, который Aqara отправляет на учётную запись; токены хранятся в зашифрованном виде и обновляются\nИсправлено: `info.connection` сбрасывается при остановке адаптера",
+                "pt": "Os dispositivos da conta Aqara com os valores dos seus recursos, graváveis onde a Aqara o permite\nCenas como botões, automações como interruptores para ativar e desativar\nInício de sessão com o código que a Aqara envia para a conta; os tokens são guardados encriptados e renovados\nCorrigido: `info.connection` é reposto quando o adaptador para",
+                "nl": "De apparaten van het Aqara-account met de waarden van hun resources, schrijfbaar waar Aqara dat toestaat\nScènes als knoppen, automatiseringen als schakelaars om ze in en uit te schakelen\nAanmelden met de code die Aqara naar het account stuurt; de tokens worden versleuteld opgeslagen en vernieuwd\nOpgelost: `info.connection` wordt teruggezet wanneer de adapter stopt",
+                "fr": "Les appareils du compte Aqara avec les valeurs de leurs ressources, modifiables là où Aqara l'autorise\nLes scènes sous forme de boutons, les automatisations sous forme d'interrupteurs pour les activer et les désactiver\nConnexion avec le code qu'Aqara envoie au compte ; les jetons sont stockés chiffrés et renouvelés\nCorrigé : `info.connection` est réinitialisé à l'arrêt de l'adaptateur",
+                "it": "I dispositivi dell'account Aqara con i valori delle loro risorse, scrivibili dove Aqara lo consente\nScene come pulsanti, automazioni come interruttori per attivarle e disattivarle\nAccesso con il codice che Aqara invia all'account; i token vengono salvati cifrati e rinnovati\nCorretto: `info.connection` viene azzerato quando l'adattatore si arresta",
+                "es": "Los dispositivos de la cuenta de Aqara con los valores de sus recursos, modificables donde Aqara lo permite\nEscenas como botones, automatizaciones como interruptores para activarlas y desactivarlas\nInicio de sesión con el código que Aqara envía a la cuenta; los tokens se guardan cifrados y se renuevan\nCorregido: `info.connection` se restablece cuando el adaptador se detiene",
+                "pl": "Urządzenia konta Aqara z wartościami ich zasobów, z możliwością zapisu tam, gdzie Aqara na to pozwala\nSceny jako przyciski, automatyzacje jako przełączniki do włączania i wyłączania\nLogowanie kodem, który Aqara wysyła na konto; tokeny są przechowywane w postaci zaszyfrowanej i odnawiane\nNaprawiono: `info.connection` jest resetowane po zatrzymaniu adaptera",
+                "uk": "Пристрої облікового запису Aqara зі значеннями їхніх ресурсів, із записом там, де це дозволяє Aqara\nСцени як кнопки, автоматизації як перемикачі для ввімкнення та вимкнення\nВхід за кодом, який Aqara надсилає на обліковий запис; токени зберігаються зашифрованими й оновлюються\nВиправлено: `info.connection` скидається, коли адаптер зупиняється",
+                "zh-cn": "Aqara 账户中的设备及其资源的值，在 Aqara 允许的情况下可写入\n场景作为按钮，自动化作为可启用和停用的开关\n使用 Aqara 发送到账户的验证码登录；令牌经加密存储并自动续期\n修复：适配器停止时会重置 `info.connection`"
+            },
             "0.0.1": {
                 "en": "initial release",
                 "de": "Erstveröffentlichung",
@@ -49,7 +62,6 @@
         "keywords": [
             "aqara",
             "cloud",
-            "smart home",
             "devices",
             "scenes",
             "automations",
