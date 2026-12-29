@@ -30,7 +30,7 @@ Three values are needed. All of them come from the developer console.
 
    ![List of the projects with their App ID](docs/img/console-projects.png)
 
-2. Open a project. The project "DEMO APPLICATION" that already exists in the console works and is approved. A project
+2. Open a project with **Details** at the end of its row. The project "DEMO APPLICATION" that already exists in the console works and is approved. A project
    of your own has to pass a review first, which can take several weeks; until then its keys are rejected.
 
    ![A project with the tabs Overview and Key management](docs/img/console-project.png)

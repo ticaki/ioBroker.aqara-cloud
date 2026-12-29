@@ -30,7 +30,7 @@ Benötigt werden drei Werte. Alle stammen aus der Entwicklerkonsole.
 
    ![Liste der Projekte mit ihrer App ID](../img/console-projects.png)
 
-2. Ein Projekt öffnen. Das in der Konsole bereits vorhandene Projekt „DEMO APPLICATION“ funktioniert und ist
+2. Ein Projekt mit **Details** am Ende seiner Zeile öffnen. Das in der Konsole bereits vorhandene Projekt „DEMO APPLICATION“ funktioniert und ist
    freigegeben. Ein eigenes Projekt muss erst eine Prüfung durchlaufen, was mehrere Wochen dauern kann; bis dahin
    werden seine Keys abgelehnt.
 
