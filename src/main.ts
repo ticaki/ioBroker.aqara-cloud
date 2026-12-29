@@ -18,6 +18,15 @@ import {
     type AqaraTokens,
 } from './lib/aqara-api';
 import {
+    FP2_STATUS_ALREADY_COUPLED,
+    FP2_STATUS_BAD_TOKEN,
+    Fp2Client,
+    Fp2Error,
+    discoverFp2,
+    fp2Did,
+    type Fp2Stream,
+} from './lib/fp2-local';
+import {
     mapResource,
     resourceStateId,
     safeId,
@@ -56,6 +65,35 @@ const CODES_KEYS = [CODE_BAD_SIGN, 107, 2002];
 /** Codes of the cloud for a wrong or expired authorization code. */
 const CODES_AUTH_CODE = [811, 816, 820, 2003];
 const TOKEN_CODES = [...CODES_ACCESS_TOKEN, ...CODES_REFRESH_TOKEN];
+
+/** Holds the tokens of the locally coupled FP2 sensors, encrypted, in its native part and lists the sensors. */
+const FP2_ID = 'info.localDevices';
+/** The only model with the local interface. */
+const FP2_MODEL = 'lumi.motion.agl001';
+/** First pause before a lost local connection is tried again; doubled up to the maximum. */
+const FP2_RETRY_MS = 5_000;
+const FP2_RETRY_MAX_MS = 300_000;
+/** How long the adapter listens for answers when it looks for FP2 sensors in the network. */
+const FP2_DISCOVER_MS = 2_500;
+
+/** One FP2 that is coupled over its local interface. */
+interface Coupling {
+    serialNumber: string;
+    ip: string;
+    label: string;
+    token: string;
+    stream?: Fp2Stream;
+    timer?: ioBroker.Timeout;
+    failures: number;
+    stopped: boolean;
+    /** values are written one after the other, in the order the sensor sent them */
+    queue: Promise<void>;
+}
+
+interface Option {
+    label: string;
+    value: string;
+}
 
 interface Session {
     accessToken: string;
@@ -111,6 +149,9 @@ class AqaraCloud extends utils.Adapter {
     private readonly written = new Map<string, string>();
     /** objects that were written in this run and what they looked like */
     private readonly objects = new Map<string, string>();
+    /** the locally coupled FP2 sensors by serial number */
+    private readonly fp2 = new Map<string, Coupling>();
+    private localStarted = false;
 
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'aqara-cloud' });
@@ -162,18 +203,33 @@ class AqaraCloud extends utils.Adapter {
             this.pollMs = (valid ? Math.min(Math.max(seconds, MIN_POLL_S), MAX_POLL_S) : DEFAULT_POLL_S) * 1000;
         }
 
+        await this.writeObject(FP2_ID, {
+            type: 'state',
+            common: {
+                name: 'Locally coupled FP2 sensors',
+                type: 'string',
+                role: 'json',
+                read: true,
+                write: false,
+            },
+            native: {},
+        });
+        await this.loadCouplings();
+        await this.subscribeStatesAsync('*');
+
         const keys = this.keysOf(this.config);
         if (!keys) {
             this.log.warn('App ID, Key ID or App Key is missing: open the settings of the instance');
+            this.startLocal();
             return;
         }
         this.api = this.createApi(keys);
         await this.loadSession(keys);
-        await this.subscribeStatesAsync('*');
         // the tokens may come from a login with settings that were not saved yet, so the state is written here
         await this.setState(SESSION_ID, this.session?.expiresAt ?? null, true);
         if (!this.session) {
             this.log.warn('Not logged in: request a code in the settings of the instance and connect');
+            this.startLocal();
             return;
         }
         this.api.accessToken = this.session.accessToken;
@@ -352,6 +408,8 @@ class AqaraCloud extends utils.Adapter {
             .catch(e => this.log.error(`Reading from the cloud failed unexpectedly: ${text(e)}`))
             .finally(() => {
                 this.busy = false;
+                // the local connections wait for the first round, so the cloud can describe the resources first
+                this.startLocal();
                 if (this.unloaded || !this.session) {
                     return;
                 }
@@ -470,6 +528,9 @@ class AqaraCloud extends utils.Adapter {
 
         const known = new Set<string>();
         const dids = new Set(devices.map(device => device.did));
+        for (const coupling of this.fp2.values()) {
+            dids.add(fp2Did(coupling.serialNumber));
+        }
         this.deviceIds = safeIds(devices.map(device => device.did));
         const sceneIds = safeIds((scenes ?? []).map(scene => scene.sceneId));
         const linkageIds = safeIds((linkages ?? []).map(linkage => linkage.linkageId));
@@ -574,25 +635,7 @@ class AqaraCloud extends utils.Adapter {
             if (model === undefined || typeof value.value !== 'string') {
                 continue;
             }
-            const info = this.models.get(model)?.get(value.resourceId);
-            const id = await this.resourceState(value.subjectId, value.resourceId, info, value.value);
-            const target = this.targets.get(id);
-            if (target?.kind !== 'resource') {
-                continue;
-            }
-            let val = toStateValue(target.mapping, value.value);
-            if (val === null && value.value !== '' && target.mapping.kind !== 'string') {
-                // the type was guessed from an earlier value and does not fit this one: show the text
-                const { name, desc } = target.mapping.common;
-                const common: ioBroker.StateCommon = { name, type: 'string', role: 'text', read: true, write: false };
-                if (desc !== undefined) {
-                    common.desc = desc;
-                }
-                target.mapping = { kind: 'string', common };
-                await this.writeResourceObject(id, common, { did: target.did, resourceId: target.resourceId });
-                val = value.value;
-            }
-            await this.writeValue(id, val, value.timeStamp, value.value);
+            await this.applyValue(value.subjectId, model, value.resourceId, value.value, value.timeStamp);
         }
         if (!this.cleanupDue) {
             return;
@@ -606,6 +649,37 @@ class AqaraCloud extends utils.Adapter {
         }
         this.cleanupDue = false;
         await this.cleanup();
+    }
+
+    /**
+     * Writes one value of a resource to its state, which is created if it is missing.
+     *
+     * @param did id of the device
+     * @param model model of the device, to find the description of the resource
+     * @param resourceId id of the resource
+     * @param raw the value as the cloud or the sensor sent it
+     * @param ts time of the value in ms, if known
+     */
+    private async applyValue(did: string, model: string, resourceId: string, raw: string, ts?: number): Promise<void> {
+        const info = this.models.get(model)?.get(resourceId);
+        const id = await this.resourceState(did, resourceId, info, raw);
+        const target = this.targets.get(id);
+        if (target?.kind !== 'resource') {
+            return;
+        }
+        let val = toStateValue(target.mapping, raw);
+        if (val === null && raw !== '' && target.mapping.kind !== 'string') {
+            // the type was guessed from an earlier value and does not fit this one: show the text
+            const { name, desc } = target.mapping.common;
+            const common: ioBroker.StateCommon = { name, type: 'string', role: 'text', read: true, write: false };
+            if (desc !== undefined) {
+                common.desc = desc;
+            }
+            target.mapping = { kind: 'string', common };
+            await this.writeResourceObject(id, common, { did: target.did, resourceId: target.resourceId });
+            val = raw;
+        }
+        await this.writeValue(id, val, ts, raw);
     }
 
     /**
@@ -684,7 +758,10 @@ class AqaraCloud extends utils.Adapter {
             ['devices.', 'scenes.', 'automations.'].some(folder => id.startsWith(folder)) &&
             !this.cleanupSkip.some(folder => id.startsWith(folder));
         // states of a device that still exists stay, even if the cloud has no value for them at the moment
-        const alive = this.devices.map(device => `${this.deviceBase(device.did)}.`);
+        const alive = [
+            ...this.devices.map(device => device.did),
+            ...[...this.fp2.values()].map(coupling => fp2Did(coupling.serialNumber)),
+        ].map(did => `${this.deviceBase(did)}.`);
         const kept: string[] = [];
         const seen = new Set<string>();
         // a single list that came back short must not cost the objects their rooms, functions and aliases
@@ -868,7 +945,7 @@ class AqaraCloud extends utils.Adapter {
             return;
         }
         this.answer(obj)
-            .catch((e): Reply => this.replyOf(e))
+            .catch((e): Reply | Option[] => this.replyOf(e))
             .then(reply => this.sendTo(obj.from, obj.command, reply, obj.callback))
             .catch(e => this.log.warn(`The settings could not be answered: ${text(e)}`));
     }
@@ -891,9 +968,18 @@ class AqaraCloud extends utils.Adapter {
         return { error: 'cloudError', args: [String(e.code)] };
     }
 
-    private async answer(obj: ioBroker.Message): Promise<Reply> {
+    private async answer(obj: ioBroker.Message): Promise<Reply | Option[]> {
         const data: Record<string, unknown> =
             obj.message && typeof obj.message === 'object' ? (obj.message as Record<string, unknown>) : {};
+        switch (obj.command) {
+            // the local coupling needs neither keys nor a login
+            case 'fp2List':
+                return this.listFp2();
+            case 'fp2Couple':
+                return this.coupleFp2(clean(data.ip), clean(data.token));
+            case 'fp2Uncouple':
+                return this.uncoupleFp2(clean(data.ip));
+        }
         const keys = this.keysOf(data);
         if (!keys) {
             return { error: 'missingKeys' };
@@ -933,10 +1019,336 @@ class AqaraCloud extends utils.Adapter {
         }
     }
 
+    // ---------------------------------------------------------------- FP2: local interface
+
+    private async loadCouplings(): Promise<void> {
+        try {
+            const object = await this.getObjectAsync(FP2_ID);
+            const stored: unknown = object?.native?.devices;
+            if (!stored || typeof stored !== 'object') {
+                return;
+            }
+            for (const [serialNumber, entry] of Object.entries(stored as Record<string, Record<string, unknown>>)) {
+                const token = clean(entry?.token);
+                const ip = clean(entry?.ip);
+                // an uncoupled sensor leaves an entry without a token, as extendObject cannot remove keys
+                if (token && ip) {
+                    this.fp2.set(serialNumber, {
+                        serialNumber,
+                        ip,
+                        label: clean(entry.label),
+                        token: this.decrypt(token),
+                        failures: 0,
+                        stopped: false,
+                        queue: Promise.resolve(),
+                    });
+                }
+            }
+        } catch (e) {
+            this.log.error(`The locally coupled FP2 sensors cannot be read: ${text(e)}`);
+        }
+    }
+
+    /**
+     * Stores the couplings. The tokens exist nowhere else: a sensor hands its token out only once.
+     *
+     * @param removed serial number of a sensor that was uncoupled
+     */
+    private async saveCouplings(removed?: string): Promise<void> {
+        const devices: Record<string, { ip: string; label: string; token: string }> = {};
+        if (removed) {
+            devices[removed] = { ip: '', label: '', token: '' };
+        }
+        const list = [];
+        for (const { serialNumber, ip, label, token } of this.fp2.values()) {
+            devices[serialNumber] = { ip, label, token: this.encrypt(token) };
+            list.push({ serialNumber, ip, label });
+        }
+        await this.extendObject(FP2_ID, { native: { devices } });
+        await this.setState(FP2_ID, JSON.stringify(list), true);
+    }
+
+    /** Opens the local connections once; before that the cloud had its chance to describe the resources. */
+    private startLocal(): void {
+        if (this.localStarted || this.unloaded) {
+            return;
+        }
+        this.localStarted = true;
+        for (const coupling of this.fp2.values()) {
+            this.connectLocal(coupling);
+        }
+    }
+
+    private nameOf(coupling: Coupling): string {
+        return `FP2 ${coupling.label || ''} (…${coupling.serialNumber.slice(-4)})`.replace('  ', ' ');
+    }
+
+    private connectLocal(coupling: Coupling): void {
+        if (this.unloaded || coupling.stopped || !this.localStarted) {
+            return;
+        }
+        this.clearTimeout(coupling.timer);
+        coupling.timer = undefined;
+        this.openLocal(coupling).catch(e => this.localLost(coupling, e));
+    }
+
+    private async openLocal(coupling: Coupling): Promise<void> {
+        const client = new Fp2Client(coupling.ip);
+        const did = fp2Did(coupling.serialNumber);
+        const base = this.deviceBase(did);
+        if (!this.devices.some(device => device.did === did)) {
+            // the cloud does not list this sensor (not logged in, another account), so the device is created here
+            await this.writeObject(base, {
+                type: 'device',
+                common: { name: coupling.label || 'FP2' },
+                native: { did, model: FP2_MODEL },
+            });
+        }
+        await this.writeObject(`${base}.localConnected`, {
+            type: 'state',
+            common: { name: 'Local connection', type: 'boolean', role: 'indicator', read: true, write: false },
+            native: {},
+        });
+        // The stream is opened first and the values are read once it stands: a change in between then comes as an
+        // event instead of getting lost. Only then the connection counts as working.
+        coupling.stream = client.listen(
+            coupling.token,
+            (changed, time) => this.enqueueLocal(coupling, () => this.localValues(coupling, changed, time)),
+            error => this.localLost(coupling, error),
+            () =>
+                this.enqueueLocal(coupling, async () => {
+                    const values = await client.attributes(coupling.token);
+                    if (this.unloaded || coupling.stopped) {
+                        return;
+                    }
+                    await this.localValues(coupling, values, 0);
+                    this.log.info(
+                        `${this.nameOf(coupling)} is connected locally${coupling.failures > 0 ? ' again' : ''}`,
+                    );
+                    coupling.failures = 0;
+                    await this.writeValue(`${base}.localConnected`, true);
+                }),
+        );
+    }
+
+    /**
+     * Runs the steps of one sensor one after the other, in the order they were asked for.
+     *
+     * @param coupling the sensor
+     * @param step reads or writes values
+     */
+    private enqueueLocal(coupling: Coupling, step: () => Promise<void>): void {
+        coupling.queue = coupling.queue.then(step).catch(e => {
+            if (e instanceof Fp2Error) {
+                // reading the values failed although the stream stands: start over
+                this.localLost(coupling, e);
+            } else {
+                this.log.warn(`A value of ${this.nameOf(coupling)} could not be written: ${text(e)}`);
+            }
+        });
+    }
+
+    private async localValues(coupling: Coupling, values: Record<string, string>, time: number): Promise<void> {
+        const did = fp2Did(coupling.serialNumber);
+        for (const [resourceId, raw] of Object.entries(values)) {
+            await this.applyValue(did, FP2_MODEL, resourceId, raw, time > 0 ? time : undefined);
+        }
+    }
+
+    /**
+     * Handles a local connection that failed or ended: tries again later, unless the sensor rejects the token.
+     *
+     * @param coupling the sensor
+     * @param error why the connection ended, missing if the sensor closed it
+     */
+    private localLost(coupling: Coupling, error?: unknown): void {
+        coupling.stream?.close();
+        coupling.stream = undefined;
+        if (this.unloaded || coupling.stopped) {
+            return;
+        }
+        const base = this.deviceBase(fp2Did(coupling.serialNumber));
+        this.writeValue(`${base}.localConnected`, false).catch(() => undefined);
+        if (error instanceof Fp2Error && error.status === FP2_STATUS_BAD_TOKEN) {
+            coupling.stopped = true;
+            this.log.error(
+                `${this.nameOf(coupling)} rejects the stored token: it was reset or uncoupled elsewhere. ` +
+                    'Uncouple it in the settings of the instance and couple it again',
+            );
+            return;
+        }
+        coupling.failures++;
+        const reason = error === undefined ? 'the sensor closed the connection' : text(error);
+        if (coupling.failures === 1) {
+            this.log.warn(`The local connection to ${this.nameOf(coupling)} is lost: ${reason}`);
+        } else {
+            this.log.debug(`The local connection to ${this.nameOf(coupling)} failed again: ${reason}`);
+        }
+        const wait = Math.min(FP2_RETRY_MS * 2 ** Math.min(coupling.failures - 1, 10), FP2_RETRY_MAX_MS);
+        coupling.timer = this.setTimeout(() => {
+            coupling.timer = undefined;
+            // after a few failures the sensor may have a new address
+            const look = coupling.failures % 3 === 0 ? this.relocate(coupling) : Promise.resolve();
+            look.catch(e => this.log.debug(`Looking for ${this.nameOf(coupling)} failed: ${text(e)}`)).finally(() =>
+                this.connectLocal(coupling),
+            );
+        }, wait);
+    }
+
+    /**
+     * Looks in the network whether the sensor has a new address and stores it.
+     *
+     * @param coupling the sensor
+     */
+    private async relocate(coupling: Coupling): Promise<void> {
+        const found = await discoverFp2(FP2_DISCOVER_MS, { delay: ms => this.delay(ms) });
+        const match = found.find(sensor => sensor.serialNumber.toUpperCase() === coupling.serialNumber);
+        if (match && match.ip !== coupling.ip) {
+            this.log.info(`${this.nameOf(coupling)} has a new address`);
+            coupling.ip = match.ip;
+            await this.saveCouplings();
+        }
+    }
+
+    private stopLocal(coupling: Coupling): void {
+        coupling.stopped = true;
+        this.clearTimeout(coupling.timer);
+        coupling.timer = undefined;
+        coupling.stream?.close();
+        coupling.stream = undefined;
+    }
+
+    /** The sensors for the selection in the settings: the coupled ones and those that answer in the network. */
+    private async listFp2(): Promise<Option[]> {
+        const rows = new Map<string, Option>();
+        for (const { serialNumber, ip, label } of this.fp2.values()) {
+            rows.set(serialNumber, { label: `${label || 'FP2'} ${serialNumber} (${ip}) - coupled`, value: ip });
+        }
+        try {
+            for (const sensor of await discoverFp2(FP2_DISCOVER_MS, { delay: ms => this.delay(ms) })) {
+                const serialNumber = sensor.serialNumber.toUpperCase();
+                if (!rows.has(serialNumber)) {
+                    rows.set(serialNumber, { label: `FP2 ${serialNumber} (${sensor.ip})`, value: sensor.ip });
+                }
+            }
+        } catch (e) {
+            this.log.debug(`Looking for FP2 sensors failed: ${text(e)}`);
+        }
+        this.log.debug(`The settings ask for FP2 sensors: ${rows.size} to choose from`);
+        return [...rows.values()];
+    }
+
+    /**
+     * Couples an FP2. Only called from the settings, after the user confirmed the warning there.
+     *
+     * @param ip address of the sensor
+     * @param kept a token the user kept from an earlier coupling, or empty
+     */
+    private async coupleFp2(ip: string, kept: string): Promise<Reply> {
+        if (!/^[0-9a-zA-Z.:-]+$/.test(ip)) {
+            return { error: 'fp2Missing' };
+        }
+        const client = new Fp2Client(ip);
+        let serialNumber: string;
+        let label: string;
+        try {
+            const info = await client.info();
+            serialNumber = clean(info.serialNumber).toUpperCase();
+            label = clean(info.label);
+        } catch {
+            return { error: 'fp2NotReachable' };
+        }
+        if (!serialNumber) {
+            return { error: 'fp2NotReachable' };
+        }
+        const existing = this.fp2.get(serialNumber);
+        let token = kept || existing?.token || '';
+        try {
+            if (token) {
+                await client.attributes(token);
+            } else {
+                token = await client.requestToken();
+            }
+        } catch (e) {
+            const status = e instanceof Fp2Error ? e.status : -1;
+            if (status === FP2_STATUS_ALREADY_COUPLED) {
+                return { error: 'fp2AlreadyCoupled' };
+            }
+            return { error: status === FP2_STATUS_BAD_TOKEN ? 'fp2BadToken' : 'fp2NotReachable' };
+        }
+        if (existing) {
+            this.stopLocal(existing);
+        }
+        const coupling: Coupling = {
+            serialNumber,
+            ip,
+            label,
+            token,
+            failures: 0,
+            stopped: false,
+            queue: Promise.resolve(),
+        };
+        this.fp2.set(serialNumber, coupling);
+        try {
+            await this.saveCouplings();
+        } catch (e) {
+            // without the stored token the sensor could never be coupled again, so it is given back at once
+            this.log.error(
+                `The token of ${this.nameOf(coupling)} cannot be stored, the coupling is undone: ${text(e)}`,
+            );
+            this.fp2.delete(serialNumber);
+            if (!kept && !existing) {
+                await client.release(token).catch(() => undefined);
+            }
+            return { error: 'cloudError', args: ['?'] };
+        }
+        this.connectLocal(coupling);
+        return { result: 'fp2Coupled' };
+    }
+
+    /**
+     * Gives the token of an FP2 back, so the sensor can be coupled again, here or elsewhere.
+     *
+     * @param ip address of the sensor, as chosen in the settings
+     */
+    private async uncoupleFp2(ip: string): Promise<Reply> {
+        if (!ip) {
+            return { error: 'fp2Missing' };
+        }
+        let coupling = [...this.fp2.values()].find(entry => entry.ip === ip);
+        if (!coupling && /^[0-9a-zA-Z.:-]+$/.test(ip)) {
+            // the sensor may have got a new address since it was coupled
+            const info = await new Fp2Client(ip).info().catch(() => undefined);
+            coupling = this.fp2.get(clean(info?.serialNumber).toUpperCase());
+        }
+        if (!coupling) {
+            return { error: 'fp2NotCoupled' };
+        }
+        this.stopLocal(coupling);
+        try {
+            await new Fp2Client(coupling.ip).release(coupling.token);
+        } catch (e) {
+            // a token the sensor no longer knows is gone anyway; in every other case it is kept for another attempt
+            if (!(e instanceof Fp2Error) || e.status !== FP2_STATUS_BAD_TOKEN) {
+                coupling.stopped = false;
+                this.connectLocal(coupling);
+                return { error: 'fp2UncoupleFailed' };
+            }
+        }
+        this.fp2.delete(coupling.serialNumber);
+        await this.saveCouplings(coupling.serialNumber);
+        const base = this.deviceBase(fp2Did(coupling.serialNumber));
+        await this.writeValue(`${base}.localConnected`, false);
+        return { result: 'fp2Uncoupled' };
+    }
+
     private onUnload(callback: () => void): void {
         try {
             this.unloaded = true;
             this.clearTimeout(this.timer);
+            for (const coupling of this.fp2.values()) {
+                this.stopLocal(coupling);
+            }
             this.api?.stop();
             // nobody else resets the state if the adapter does not run under the controller
             this.setState('info.connection', false, true).catch(() => undefined);

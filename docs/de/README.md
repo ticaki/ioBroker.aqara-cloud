@@ -75,14 +75,49 @@ Die Cloud meldet auch dann Erfolg, wenn es das Konto nicht gibt. Kommt kein Code
 | `devices.<did>.unreach` | Das Gerät ist nicht erreichbar (offline). |
 | `devices.<did>.model` | Modell des Geräts. |
 | `devices.<did>.firmware` | Firmware-Version des Geräts. |
+| `devices.<did>.localConnected` | Die lokale Verbindung zum gekoppelten FP2 steht. |
 | `devices.<did>.<Ressourcen-ID>` | Wert einer Ressource, schreibbar, wenn die Ressource das erlaubt. Punkte der Ressourcen-ID werden durch `_` ersetzt. Einstellungen eines Geräts haben eine Rolle mit `.setting`; eine Ressource, die nur etwas auslöst, ist ein Button. |
 | `scenes.<sceneId>` | Button: Szene starten. Der Name des States ist der Name der Szene. |
 | `automations.<linkageId>.enabled` | Automation ein- oder ausschalten. |
 
+### FP2: lokale Verbindung
+
+Der Präsenzsensor Aqara FP2 hat eine lokale Schnittstelle im WLAN. Der Adapter kann sich damit koppeln. Präsenz, Zonen
+und Helligkeit kommen dann direkt vom Sensor: sofort, ohne Cloud und ohne das Anfragekontingent zu belasten. Schreiben,
+auch das Zurücksetzen der Präsenz, geht weiterhin über die Cloud. Mit lokaler Kopplung kannst du das Abfrageintervall
+auf `0` stellen, wenn du sonst nichts regelmäßig aus der Cloud brauchst.
+
+> [!WARNING]
+> **Der Sensor gibt seinen Token nur ein einziges Mal heraus.** Der Adapter speichert ihn verschlüsselt in seinen
+> Objekten. **Entkopple den Sensor, bevor du die Instanz oder den Adapter löschst** (oder die Objekte der Instanz auf
+> andere Weise entfernst). Ist der Token verloren, gibt der Sensor keinen neuen heraus, bis du ihn auf
+> Werkseinstellungen zurücksetzt und in der Aqara-App samt Zonen neu einrichtest. Das betrifft auch eine Kopplung mit
+> SmartThings.
+
+Voraussetzungen:
+
+- Ein FP2 (Modell `lumi.motion.agl001`). Für andere Geräte wird die Kopplung nicht angeboten.
+- ioBroker und der Sensor sind im selben Netz.
+- Die automatische Suche braucht mDNS (Multicast). In Docker ist das oft nicht verfügbar; dann die IP-Adresse von Hand
+  eintragen.
+
+Schritte (die Instanz muss laufen):
+
+1. In den Einstellungen unter **FP2 lokal koppeln** den Sensor wählen oder seine IP-Adresse eintragen, zum Beispiel
+   `192.168.1.50`.
+2. **Koppeln** drücken und bestätigen.
+
+Das Feld **Token** bleibt leer, außer der Sensor wurde schon einmal gekoppelt und du hast den Token aufbewahrt.
+
+**Entkoppeln** gibt den Token sauber frei: Der Sensor gibt wieder einen neuen heraus, und die lokalen Werte kommen nicht
+mehr an. Ist der Sensor nicht erreichbar, bleibt der Token gespeichert; versuche es später erneut.
+
+Aqara dokumentiert diese Schnittstelle nicht. Ein Firmware-Update des Sensors kann sie ändern.
+
 ### Hinweise
 
-- Der Adapter fragt nur ab. Die Cloud schickt ihm keine Änderungen, ein neuer Wert erscheint also spätestens mit der
-  nächsten Abfrage.
+- Die Cloud fragt der Adapter nur ab. Sie schickt ihm keine Änderungen, ein neuer Wert erscheint also spätestens mit
+  der nächsten Abfrage. Ein lokal gekoppelter FP2 liefert seine Werte sofort.
 - Geräte, Szenen und Automationen werden alle 30 Minuten neu eingelesen und wenn `refresh` gedrückt wird. Neue Szenen
   und der Zustand einer in der Aqara-App geschalteten Automation erscheinen dann.
 - Aqara begrenzt die Zahl der Anfragen eines Kontos. Jede Abfrage kostet eine Anfrage je 20 Geräte, wähle das

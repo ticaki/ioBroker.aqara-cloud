@@ -22,3 +22,6 @@ admin/i18n/*/flat.txt
 config.json
 token.json
 .screenshots/
+
+# token of the local interface of an FP2: issued once per device, never commit
+fp2-local/

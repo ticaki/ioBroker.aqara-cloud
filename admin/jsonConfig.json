@@ -265,6 +265,139 @@
             "md": 12,
             "lg": 8,
             "xl": 8
+        },
+        "_headerFp2": {
+            "type": "header",
+            "text": "headerFp2",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_fp2Hint": {
+            "type": "staticText",
+            "text": "fp2Hint",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_fp2Warning": {
+            "type": "infoBox",
+            "boxType": "warning",
+            "title": "fp2WarningTitle",
+            "text": "fp2Warning",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_fp2AliveHint": {
+            "type": "staticText",
+            "text": "instanceHint",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "fp2Ip": {
+            "type": "autocompleteSendTo",
+            "command": "fp2List",
+            "freeSolo": true,
+            "label": "fp2Ip",
+            "help": "fp2IpHelp",
+            "doNotSave": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "fp2Token": {
+            "type": "text",
+            "label": "fp2Token",
+            "help": "fp2TokenHelp",
+            "doNotSave": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "_fp2Couple": {
+            "type": "sendTo",
+            "label": "fp2Couple",
+            "command": "fp2Couple",
+            "jsonData": "{\"ip\":\"${data.fp2Ip || ''}\",\"token\":\"${data.fp2Token || ''}\"}",
+            "confirm": {
+                "condition": "true",
+                "type": "warning",
+                "title": "fp2CoupleConfirmTitle",
+                "text": "fp2CoupleConfirmText",
+                "ok": "fp2Couple",
+                "cancel": "fp2Cancel"
+            },
+            "result": {
+                "fp2Coupled": "fp2Coupled"
+            },
+            "error": {
+                "fp2Missing": "fp2Missing",
+                "fp2NotReachable": "fp2NotReachable",
+                "fp2AlreadyCoupled": "fp2AlreadyCoupled",
+                "fp2BadToken": "fp2BadToken",
+                "cloudError": "cloudError"
+            },
+            "variant": "contained",
+            "color": "primary",
+            "showProcess": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_fp2Uncouple": {
+            "type": "sendTo",
+            "label": "fp2Uncouple",
+            "command": "fp2Uncouple",
+            "jsonData": "{\"ip\":\"${data.fp2Ip || ''}\"}",
+            "confirm": {
+                "condition": "true",
+                "type": "warning",
+                "title": "fp2UncoupleConfirmTitle",
+                "text": "fp2UncoupleConfirmText",
+                "ok": "fp2Uncouple",
+                "cancel": "fp2Cancel"
+            },
+            "result": {
+                "fp2Uncoupled": "fp2Uncoupled"
+            },
+            "error": {
+                "fp2Missing": "fp2Missing",
+                "fp2NotCoupled": "fp2NotCoupled",
+                "fp2UncoupleFailed": "fp2UncoupleFailed",
+                "cloudError": "cloudError"
+            },
+            "variant": "contained",
+            "color": "secondary",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
         }
     }
 }

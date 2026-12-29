@@ -23,6 +23,9 @@ function collectKeys(node: unknown, keys = new Set<string>()): Set<string> {
             keys.add(value);
         } else if ((name === 'result' || name === 'error') && typeof value === 'object' && value) {
             Object.values(value as Record<string, string>).forEach(key => keys.add(key));
+        } else if (name === 'confirm' && typeof value === 'object' && value) {
+            const { title, text, ok, cancel } = value as Record<string, string | undefined>;
+            [title, text, ok, cancel].forEach(key => key && keys.add(key));
         } else {
             collectKeys(value, keys);
         }

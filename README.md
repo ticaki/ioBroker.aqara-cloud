@@ -74,13 +74,47 @@ The cloud reports success even if the account does not exist. If no code arrives
 | `devices.<did>.unreach` | The device is not reachable (offline). |
 | `devices.<did>.model` | Model of the device. |
 | `devices.<did>.firmware` | Firmware version of the device. |
+| `devices.<did>.localConnected` | The local connection to the coupled FP2 is established. |
 | `devices.<did>.<resource id>` | Value of a resource, writable if the resource allows it. Dots of the resource ID are replaced by `_`. Settings of a device have a role with `.setting`; a resource that only triggers something is a button. |
 | `scenes.<sceneId>` | Button: start the scene. The name of the state is the name of the scene. |
 | `automations.<linkageId>.enabled` | Switch the automation on or off. |
 
+### FP2: local connection
+
+The presence sensor Aqara FP2 has a local interface in the Wi-Fi. The adapter can couple with it. Presence, zones and
+illuminance then come straight from the sensor: immediately, without the cloud and without using up the request limit.
+Writing, including the reset of the presence, still goes through the cloud. With a local coupling you can set the poll
+interval to `0` if you need nothing else from the cloud regularly.
+
+> [!WARNING]
+> **The sensor hands out its token only once.** The adapter stores it encrypted in its objects.
+> **Uncouple the sensor before you delete the instance or the adapter** (or otherwise remove the objects of the
+> instance). If the token is lost, the sensor does not give out a new one until you reset it to factory settings and set
+> it up again in the Aqara app, including its zones. This also affects a coupling with SmartThings.
+
+Requirements:
+
+- An FP2 (model `lumi.motion.agl001`). Coupling is not offered for other devices.
+- ioBroker and the sensor are in the same network.
+- The automatic search needs mDNS (multicast). In Docker it is often not available; then enter the IP address by hand.
+
+Steps (the instance has to be running):
+
+1. In the settings, under **Couple an FP2 locally**, choose the sensor or enter its IP address, for example
+   `192.168.1.50`.
+2. Press **Couple** and confirm.
+
+Leave the field **Token** empty, unless the sensor has been coupled before and you kept its token.
+
+**Uncouple** releases the token properly: the sensor hands out a new one again, and the local values no longer arrive.
+If the sensor is not reachable, the token stays stored; try again later.
+
+Aqara does not document this interface. A firmware update of the sensor can change it.
+
 ### Notes
 
-- The adapter only polls. The cloud does not push changes to it, so a new value shows up after the next poll at the latest.
+- The adapter only polls the cloud. The cloud does not push changes to it, so a new value shows up after the next poll
+  at the latest. A locally coupled FP2 delivers its values immediately.
 - Devices, scenes and automations are read again every 30 minutes and when `refresh` is pressed. New scenes and the
   state of an automation that was switched in the Aqara app show up then.
 - Aqara limits the number of requests of an account. Every poll costs one request per 20 devices, so do not choose
@@ -94,6 +128,7 @@ The cloud reports success even if the account does not exist. If no code arrives
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (ticaki) Added: an FP2 can be coupled locally in the settings: presence, zones and illuminance then come straight from the sensor
 - (ticaki) Added: poll interval 0 switches polling off; everything is read once at the start, the login is renewed every 29 days
 - (ticaki) Changed: new instances poll every 300 seconds instead of every 60, as Aqara limits the number of requests of an account
 
