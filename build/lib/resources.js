@@ -50,6 +50,10 @@ const KNOWN_RESOURCES = {
   ],
   // "Illuminance" of the presence sensor FP2 (query.resource.info)
   "0.4.85": [{ name: /illumina|lux/i, kind: "number", role: "value.brightness", unit: "lux" }],
+  // Presence of the whole room (FP2) and motion (motion sensors). A detailed role may be used once per device, so
+  // the up to 30 detection areas of an FP2 (3.1.85 to 3.30.85) keep the general role "sensor".
+  "3.51.85": [{ name: /presence/i, kind: "boolean", role: "sensor.presence" }],
+  "3.1.85": [{ name: /motion|movement/i, kind: "boolean", role: "sensor.motion" }],
   // AqaraBridge "toggle" of plugs and switches
   "4.1.85": [{ name: /switch|plug|channel/i, kind: "boolean", role: "sensor.switch", writeRole: "switch" }]
 };
@@ -127,12 +131,6 @@ function fromSample(sample) {
   }
   return { kind: "string", role: isJson(sample) ? "json" : "text" };
 }
-function sensorRole(text) {
-  if (/presence|no ?one|someone|occupan|existence/i.test(text)) {
-    return "sensor.presence";
-  }
-  return /motion|movement/i.test(text) ? "sensor.motion" : "sensor";
-}
 function isSetting(resourceId, name) {
   return /^(14|8\.0)\./.test(resourceId) || /setting|sensitivity|do not disturb|indicator|installation|delay|(function|reporting|statistics) switch/i.test(
     name
@@ -169,7 +167,7 @@ function mapResource(resourceId, info, sample) {
     common.read = false;
   } else if (states && Object.keys(states).sort().join() === "0,1") {
     kind = "boolean";
-    common.role = writable ? `switch${setting}` : sensorRole(`${name} ${Object.values(states).join(" ")}`);
+    common.role = writable ? `switch${setting}` : "sensor";
   } else if (states || min !== void 0 || max !== void 0) {
     kind = "number";
     common.role = writable ? `level${setting}` : "value";

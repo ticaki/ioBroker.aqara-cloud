@@ -60,6 +60,10 @@ const KNOWN_RESOURCES: Record<string, KnownResource[]> = {
     ],
     // "Illuminance" of the presence sensor FP2 (query.resource.info)
     '0.4.85': [{ name: /illumina|lux/i, kind: 'number', role: 'value.brightness', unit: 'lux' }],
+    // Presence of the whole room (FP2) and motion (motion sensors). A detailed role may be used once per device, so
+    // the up to 30 detection areas of an FP2 (3.1.85 to 3.30.85) keep the general role "sensor".
+    '3.51.85': [{ name: /presence/i, kind: 'boolean', role: 'sensor.presence' }],
+    '3.1.85': [{ name: /motion|movement/i, kind: 'boolean', role: 'sensor.motion' }],
     // AqaraBridge "toggle" of plugs and switches
     '4.1.85': [{ name: /switch|plug|channel/i, kind: 'boolean', role: 'sensor.switch', writeRole: 'switch' }],
 };
@@ -169,18 +173,6 @@ function fromSample(sample: string | undefined): { kind: ResourceKind; role: str
 }
 
 /**
- * Role of a read-only boolean, guessed from the name and the enum names of the resource.
- *
- * @param text name and enum names
- */
-function sensorRole(text: string): string {
-    if (/presence|no ?one|someone|occupan|existence/i.test(text)) {
-        return 'sensor.presence';
-    }
-    return /motion|movement/i.test(text) ? 'sensor.motion' : 'sensor';
-}
-
-/**
  * Tells whether a writable resource configures the device instead of operating it. Such states get ".setting" as the
  * second level of their role (stateroles.md, "Configuration/Setting States"). The cloud does not say it, so this goes
  * by the id (14.x and 8.0.x hold settings on all models seen so far) and by the name.
@@ -241,7 +233,7 @@ export function mapResource(resourceId: string, info: AqaraResourceInfo | undefi
         common.read = false;
     } else if (states && Object.keys(states).sort().join() === '0,1') {
         kind = 'boolean';
-        common.role = writable ? `switch${setting}` : sensorRole(`${name} ${Object.values(states).join(' ')}`);
+        common.role = writable ? `switch${setting}` : 'sensor';
     } else if (states || min !== undefined || max !== undefined) {
         kind = 'number';
         common.role = writable ? `level${setting}` : 'value';

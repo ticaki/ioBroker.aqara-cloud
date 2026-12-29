@@ -60,10 +60,10 @@ describe('resources: types and roles', () => {
         expect(m.common.states).to.equal(undefined);
     });
 
-    it('recognizes a presence zone by its enum names', () => {
+    it('gives a detection area the general role, a detailed one may be used once per device', () => {
         const enums = '{"unmanned":"0","Someone":"1"}';
-        const m = mapResource('3.7.85', info({ name: 'Detection area 7', enums }));
-        expect(m.common.role).to.equal('sensor.presence');
+        expect(mapResource('3.7.85', info({ name: 'Detection area 7', enums })).common.role).to.equal('sensor');
+        expect(mapResource('3.1.85', info({ name: 'Detection area 1: No one', enums })).common.role).to.equal('sensor');
     });
 
     it('uses motion and generic sensor roles', () => {
