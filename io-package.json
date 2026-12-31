@@ -3,6 +3,19 @@
     "name": "aqara-cloud",
     "version": "0.2.0",
     "news": {
+      "0.2.1": {
+        "en": "A name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts",
+        "de": "Ein selbst vergebener Name für den State einer Ressource, zum Beispiel eine Zone des FP2, wird beim Start des Adapters nicht mehr überschrieben",
+        "ru": "Имя, которое вы дали состоянию ресурса, например зоне FP2, больше не перезаписывается при запуске адаптера",
+        "pt": "Um nome que atribua ao estado de um recurso, por exemplo uma zona de um FP2, já não é substituído quando o adaptador arranca",
+        "nl": "Een naam die je aan de state van een resource geeft, bijvoorbeeld een zone van een FP2, wordt niet meer overschreven wanneer de adapter start",
+        "fr": "Un nom que vous donnez à l'état d'une ressource, par exemple une zone d'un FP2, n'est plus écrasé au démarrage de l'adaptateur",
+        "it": "Un nome assegnato allo stato di una risorsa, per esempio una zona di un FP2, non viene più sovrascritto all'avvio dell'adattatore",
+        "es": "Un nombre que asigne al estado de un recurso, por ejemplo una zona de un FP2, ya no se sobrescribe al iniciar el adaptador",
+        "pl": "Nazwa nadana stanowi zasobu, na przykład strefie FP2, nie jest już nadpisywana przy uruchomieniu adaptera",
+        "uk": "Назва, яку ви дали стану ресурсу, наприклад зоні FP2, більше не перезаписується під час запуску адаптера",
+        "zh-cn": "您为资源状态（例如 FP2 的区域）设置的名称在适配器启动时不再被覆盖"
+      },
       "0.2.0": {
         "en": "An FP2 can be coupled locally in the settings: presence, zones and illuminance then come straight from the sensor, at once and without the cloud\nPoll interval 0 switches polling off: everything is read once at the start, the login is renewed every 29 days\nNew instances poll every 300 seconds instead of every 60, as Aqara limits the number of requests of an account",
         "de": "Ein FP2 lässt sich in den Einstellungen lokal koppeln: Präsenz, Zonen und Helligkeit kommen dann direkt vom Sensor, sofort und ohne Cloud\nAbfrageintervall 0 schaltet die Abfrage aus: alles wird einmal beim Start gelesen, die Anmeldung wird alle 29 Tage erneuert\nNeue Instanzen fragen alle 300 statt alle 60 Sekunden ab, weil Aqara die Zahl der Anfragen eines Kontos begrenzt",
