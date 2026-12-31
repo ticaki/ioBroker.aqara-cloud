@@ -1,6 +1,6 @@
 {
   "name": "iobroker.aqara-cloud",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Devices, scenes and automations of the Aqara cloud (Aqara Open API)",
   "author": {
     "name": "ticaki",

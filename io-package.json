@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "aqara-cloud",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "news": {
       "0.2.1": {
         "en": "A name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts",

@@ -128,7 +128,7 @@ Aqara does not document this interface. A firmware update of the sensor can chan
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.1 (2026-12-31)
 - (ticaki) Fixed: a name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts
 
 ### 0.2.0 (2026-12-29)
