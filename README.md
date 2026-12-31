@@ -75,7 +75,7 @@ The cloud reports success even if the account does not exist. If no code arrives
 | `devices.<did>.model` | Model of the device. |
 | `devices.<did>.firmware` | Firmware version of the device. |
 | `devices.<did>.localConnected` | The local connection to the coupled FP2 is established. |
-| `devices.<did>.<resource id>` | Value of a resource, writable if the resource allows it. Dots of the resource ID are replaced by `_`. Settings of a device have a role with `.setting`; a resource that only triggers something is a button. |
+| `devices.<did>.<resource id>` | Value of a resource, writable if the resource allows it. Dots of the resource ID are replaced by `_`. Settings of a device have a role with `.setting`; a resource that only triggers something is a button. You can rename these states, the adapter keeps your name. |
 | `scenes.<sceneId>` | Button: start the scene. The name of the state is the name of the scene. |
 | `automations.<linkageId>.enabled` | Switch the automation on or off. |
 
@@ -128,6 +128,9 @@ Aqara does not document this interface. A firmware update of the sensor can chan
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) Fixed: a name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts
+
 ### 0.2.0 (2026-12-29)
 - (ticaki) Added: an FP2 can be coupled locally in the settings: presence, zones and illuminance then come straight from the sensor
 - (ticaki) Added: poll interval 0 switches polling off; everything is read once at the start, the login is renewed every 29 days

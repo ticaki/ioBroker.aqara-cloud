@@ -28,6 +28,7 @@ import {
 } from './lib/fp2-local';
 import {
     mapResource,
+    resourceName,
     resourceStateId,
     safeId,
     safeIds,
@@ -712,6 +713,7 @@ class AqaraCloud extends utils.Adapter {
      * that lost a value would keep it. Overwriting a key that is gone with null is no way out: the controller
      * compares every value with a min or max that is not undefined, and null counts as 0 there. In that case the
      * object is read and written back at once in its final form, with nothing in between that waits.
+     * The name is the exception: one the user gave the state stays, see resourceName.
      *
      * @param id id without namespace
      * @param common what the state looks like now
@@ -722,8 +724,9 @@ class AqaraCloud extends utils.Adapter {
         common: ioBroker.StateCommon,
         native: Record<string, string>,
     ): Promise<void> {
-        const wanted: ioBroker.PartialObject = { type: 'state', common, native };
         const object = await this.getObjectAsync(id);
+        common = { ...common, name: resourceName(native.resourceId, object?.common?.name, common.name) };
+        const wanted: ioBroker.PartialObject = { type: 'state', common, native };
         const stale =
             object?.type === 'state'
                 ? (['states', 'min', 'max', 'unit', 'desc'] as const).filter(

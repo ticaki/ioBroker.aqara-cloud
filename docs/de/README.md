@@ -76,7 +76,7 @@ Die Cloud meldet auch dann Erfolg, wenn es das Konto nicht gibt. Kommt kein Code
 | `devices.<did>.model` | Modell des Geräts. |
 | `devices.<did>.firmware` | Firmware-Version des Geräts. |
 | `devices.<did>.localConnected` | Die lokale Verbindung zum gekoppelten FP2 steht. |
-| `devices.<did>.<Ressourcen-ID>` | Wert einer Ressource, schreibbar, wenn die Ressource das erlaubt. Punkte der Ressourcen-ID werden durch `_` ersetzt. Einstellungen eines Geräts haben eine Rolle mit `.setting`; eine Ressource, die nur etwas auslöst, ist ein Button. |
+| `devices.<did>.<Ressourcen-ID>` | Wert einer Ressource, schreibbar, wenn die Ressource das erlaubt. Punkte der Ressourcen-ID werden durch `_` ersetzt. Einstellungen eines Geräts haben eine Rolle mit `.setting`; eine Ressource, die nur etwas auslöst, ist ein Button. Diese States lassen sich umbenennen, der Adapter behält den Namen bei. |
 | `scenes.<sceneId>` | Button: Szene starten. Der Name des States ist der Name der Szene. |
 | `automations.<linkageId>.enabled` | Automation ein- oder ausschalten. |
 

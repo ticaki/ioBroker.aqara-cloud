@@ -260,6 +260,23 @@ export function mapResource(resourceId: string, info: AqaraResourceInfo | undefi
 }
 
 /**
+ * Finds the name for the state of a resource. A name the object already has stays, as the user may have given it;
+ * only the bare id of the resource, the stopgap for a missing description, gives way to a better one.
+ *
+ * @param resourceId id of the resource
+ * @param current name of the existing object, if there is one
+ * @param wanted name from the description of the resource
+ */
+export function resourceName(
+    resourceId: string,
+    current: ioBroker.StringOrTranslated | undefined,
+    wanted: ioBroker.StringOrTranslated,
+): ioBroker.StringOrTranslated {
+    const empty = typeof current === 'string' ? !current.trim() : !current || Object.keys(current).length === 0;
+    return empty || current === resourceId ? wanted : current!;
+}
+
+/**
  * Converts a value of the cloud to the value of the state.
  *
  * @param mapping the mapping of the resource

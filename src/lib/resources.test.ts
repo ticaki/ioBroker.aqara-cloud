@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
 import type { AqaraResourceInfo } from './aqara-api';
-import { mapResource, resourceStateId, safeId, safeIds, toCloudValue, toStateValue } from './resources';
+import { mapResource, resourceName, resourceStateId, safeId, safeIds, toCloudValue, toStateValue } from './resources';
 
 function info(part: Partial<AqaraResourceInfo> = {}): AqaraResourceInfo {
     return {
@@ -284,5 +284,22 @@ describe('resources: values', () => {
     it('writes integers without decimals', () => {
         expect(toCloudValue(list, 2.0)).to.equal('2');
         expect(toCloudValue(level, -0)).to.equal('0');
+    });
+});
+
+describe('resources: names', () => {
+    it('keeps the name the user gave a zone', () => {
+        expect(resourceName('3.1.85', 'Sofa', '3.1.85')).to.equal('Sofa');
+        expect(resourceName('3.1.85', 'Sofa', 'Detection area 1')).to.equal('Sofa');
+        expect(resourceName('3.1.85', { en: 'Sofa', de: 'Couch' }, '3.1.85')).to.deep.equal({
+            en: 'Sofa',
+            de: 'Couch',
+        });
+    });
+
+    it('takes the name of the description for a new object, an empty name and the bare id', () => {
+        expect(resourceName('3.1.85', undefined, 'Detection area 1')).to.equal('Detection area 1');
+        expect(resourceName('3.1.85', ' ', 'Detection area 1')).to.equal('Detection area 1');
+        expect(resourceName('3.1.85', '3.1.85', 'Detection area 1')).to.equal('Detection area 1');
     });
 });

@@ -19,6 +19,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var resources_exports = {};
 __export(resources_exports, {
   mapResource: () => mapResource,
+  resourceName: () => resourceName,
   resourceStateId: () => resourceStateId,
   safeId: () => safeId,
   safeIds: () => safeIds,
@@ -190,6 +191,10 @@ function mapResource(resourceId, info, sample) {
   }
   return known?.invert ? { common, kind, invert: true } : { common, kind };
 }
+function resourceName(resourceId, current, wanted) {
+  const empty = typeof current === "string" ? !current.trim() : !current || Object.keys(current).length === 0;
+  return empty || current === resourceId ? wanted : current;
+}
 function toStateValue(mapping, raw) {
   switch (mapping.kind) {
     case "boolean":
@@ -226,6 +231,7 @@ function toCloudValue(mapping, value) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   mapResource,
+  resourceName,
   resourceStateId,
   safeId,
   safeIds,
