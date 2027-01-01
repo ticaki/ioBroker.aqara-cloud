@@ -129,7 +129,7 @@ Aqara does not document this interface. A firmware update of the sensor can chan
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.2 (2027-01-01)
 - (ticaki) Fixed: a name you give a device is no longer overwritten with the name from the cloud
 
 ### 0.2.1 (2026-12-31)
