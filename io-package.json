@@ -3,6 +3,19 @@
     "name": "aqara-cloud",
     "version": "0.2.1",
     "news": {
+      "0.2.2": {
+        "en": "A name you give a device is no longer overwritten with the name from the cloud",
+        "de": "Ein selbst vergebener Name für ein Gerät wird nicht mehr mit dem Namen aus der Cloud überschrieben",
+        "ru": "Имя, которое вы дали устройству, больше не перезаписывается именем из облака",
+        "pt": "Um nome que atribua a um dispositivo já não é substituído pelo nome da nuvem",
+        "nl": "Een naam die je aan een apparaat geeft, wordt niet meer overschreven met de naam uit de cloud",
+        "fr": "Un nom que vous donnez à un appareil n'est plus écrasé par le nom venant du cloud",
+        "it": "Un nome assegnato a un dispositivo non viene più sovrascritto con il nome del cloud",
+        "es": "Un nombre que asigne a un dispositivo ya no se sobrescribe con el nombre de la nube",
+        "pl": "Nazwa nadana urządzeniu nie jest już nadpisywana nazwą z chmury",
+        "uk": "Назва, яку ви дали пристрою, більше не перезаписується назвою з хмари",
+        "zh-cn": "您为设备设置的名称不再被云端的名称覆盖"
+      },
       "0.2.1": {
         "en": "A name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts",
         "de": "Ein selbst vergebener Name für den State einer Ressource, zum Beispiel eine Zone des FP2, wird beim Start des Adapters nicht mehr überschrieben",
