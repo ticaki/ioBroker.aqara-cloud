@@ -277,6 +277,23 @@ export function resourceName(
 }
 
 /**
+ * Finds the name for the object of a device. The name of the cloud is the default; a name the user gave the object
+ * stays. The object counts as renamed when its name differs from the one the cloud gave last time.
+ *
+ * @param current name of the existing object, if there is one
+ * @param previous name the cloud gave when the object was written last, if that is known
+ * @param wanted name the cloud gives now
+ */
+export function deviceName(
+    current: ioBroker.StringOrTranslated | undefined,
+    previous: unknown,
+    wanted: string,
+): ioBroker.StringOrTranslated {
+    const empty = typeof current === 'string' ? !current.trim() : !current || Object.keys(current).length === 0;
+    return empty || current === previous ? wanted : current!;
+}
+
+/**
  * Converts a value of the cloud to the value of the state.
  *
  * @param mapping the mapping of the resource

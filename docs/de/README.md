@@ -72,6 +72,7 @@ Die Cloud meldet auch dann Erfolg, wenn es das Konto nicht gibt. Kommt kein Code
 | `info.connection` | Der Adapter ist mit der Aqara-Cloud verbunden. |
 | `info.tokenExpires` | Wann der aktuelle Access-Token abläuft. |
 | `refresh` | Button: Geräte, Szenen und Automationen neu einlesen. |
+| `devices.<did>` | Das Gerät, benannt wie in der Aqara-App. Es lässt sich umbenennen; der Adapter behält den Namen bei, und nur ein nicht umbenanntes Gerät folgt einem neuen Namen aus der App. |
 | `devices.<did>.unreach` | Das Gerät ist nicht erreichbar (offline). |
 | `devices.<did>.model` | Modell des Geräts. |
 | `devices.<did>.firmware` | Firmware-Version des Geräts. |

@@ -1,7 +1,16 @@
 import { expect } from 'chai';
 
 import type { AqaraResourceInfo } from './aqara-api';
-import { mapResource, resourceName, resourceStateId, safeId, safeIds, toCloudValue, toStateValue } from './resources';
+import {
+    deviceName,
+    mapResource,
+    resourceName,
+    resourceStateId,
+    safeId,
+    safeIds,
+    toCloudValue,
+    toStateValue,
+} from './resources';
 
 function info(part: Partial<AqaraResourceInfo> = {}): AqaraResourceInfo {
     return {
@@ -301,5 +310,24 @@ describe('resources: names', () => {
         expect(resourceName('3.1.85', undefined, 'Detection area 1')).to.equal('Detection area 1');
         expect(resourceName('3.1.85', ' ', 'Detection area 1')).to.equal('Detection area 1');
         expect(resourceName('3.1.85', '3.1.85', 'Detection area 1')).to.equal('Detection area 1');
+    });
+});
+
+describe('deviceName', () => {
+    it('keeps a name the user gave the device', () => {
+        expect(deviceName('Wohnzimmer', 'Aqara-FP2', 'Aqara-FP2')).to.equal('Wohnzimmer');
+        expect(deviceName('Wohnzimmer', 'Aqara-FP2', 'Living room')).to.equal('Wohnzimmer');
+        expect(deviceName({ en: 'Living room', de: 'Wohnzimmer' }, 'Aqara-FP2', 'Aqara-FP2')).to.deep.equal({
+            en: 'Living room',
+            de: 'Wohnzimmer',
+        });
+        // written by a version that did not store the name of the cloud
+        expect(deviceName('Wohnzimmer', undefined, 'Aqara-FP2')).to.equal('Wohnzimmer');
+    });
+
+    it('follows the cloud for a new object, an empty name and a name that is still the one of the cloud', () => {
+        expect(deviceName(undefined, undefined, 'Aqara-FP2')).to.equal('Aqara-FP2');
+        expect(deviceName(' ', 'Aqara-FP2', 'Aqara-FP2')).to.equal('Aqara-FP2');
+        expect(deviceName('Aqara-FP2', 'Aqara-FP2', 'Living room')).to.equal('Living room');
     });
 });

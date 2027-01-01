@@ -71,6 +71,7 @@ The cloud reports success even if the account does not exist. If no code arrives
 | `info.connection` | The adapter is connected to the Aqara cloud. |
 | `info.tokenExpires` | When the current access token expires. |
 | `refresh` | Button: read devices, scenes and automations again. |
+| `devices.<did>` | The device, named as in the Aqara app. You can rename it; the adapter keeps your name, and only a device you did not rename follows a new name from the app. |
 | `devices.<did>.unreach` | The device is not reachable (offline). |
 | `devices.<did>.model` | Model of the device. |
 | `devices.<did>.firmware` | Firmware version of the device. |
@@ -128,6 +129,9 @@ Aqara does not document this interface. A firmware update of the sensor can chan
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) Fixed: a name you give a device is no longer overwritten with the name from the cloud
+
 ### 0.2.1 (2026-12-31)
 - (ticaki) Fixed: a name you give the state of a resource, for example a zone of an FP2, is no longer overwritten when the adapter starts
 

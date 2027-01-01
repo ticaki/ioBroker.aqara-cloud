@@ -28,6 +28,7 @@ import {
 } from './lib/fp2-local';
 import {
     mapResource,
+    deviceName,
     resourceName,
     resourceStateId,
     safeId,
@@ -547,14 +548,12 @@ class AqaraCloud extends utils.Adapter {
 
         for (const device of devices) {
             const base = this.deviceBase(device.did);
-            await this.writeObject(base, {
-                type: 'device',
-                common: {
-                    name: device.deviceName || device.model,
-                    statusStates: { offlineId: `${this.namespace}.${base}.unreach` },
-                },
-                native: { did: device.did, model: device.model, parentDid: device.parentDid },
-            });
+            await this.writeDevice(
+                base,
+                device.deviceName || device.model,
+                { statusStates: { offlineId: `${this.namespace}.${base}.unreach` } },
+                { did: device.did, model: device.model, parentDid: device.parentDid },
+            );
             await this.writeFixed(
                 `${base}.unreach`,
                 'Not reachable',
@@ -832,6 +831,34 @@ class AqaraCloud extends utils.Adapter {
         }
     }
 
+    /**
+     * Writes the object of a device. Its name comes from the cloud, but a name the user gave the object stays: the
+     * name of the cloud is kept in native, and only an object that still carries it follows the cloud.
+     *
+     * @param id id without namespace
+     * @param name name of the device in the cloud
+     * @param common what else belongs in common
+     * @param native did, model and the like
+     */
+    private async writeDevice(
+        id: string,
+        name: string,
+        common: Partial<ioBroker.DeviceCommon>,
+        native: Record<string, unknown>,
+    ): Promise<void> {
+        const json = JSON.stringify({ name, common, native });
+        if (this.objects.get(id) === json) {
+            return;
+        }
+        const object = await this.getObjectAsync(id);
+        await this.extendObject(id, {
+            type: 'device',
+            common: { ...common, name: deviceName(object?.common?.name, object?.native?.name, name) },
+            native: { ...native, name },
+        });
+        this.objects.set(id, json);
+    }
+
     private async writeFixed(
         id: string,
         name: string,
@@ -1101,11 +1128,7 @@ class AqaraCloud extends utils.Adapter {
         const base = this.deviceBase(did);
         if (!this.devices.some(device => device.did === did)) {
             // the cloud does not list this sensor (not logged in, another account), so the device is created here
-            await this.writeObject(base, {
-                type: 'device',
-                common: { name: coupling.label || 'FP2' },
-                native: { did, model: FP2_MODEL },
-            });
+            await this.writeDevice(base, coupling.label || 'FP2', {}, { did, model: FP2_MODEL });
         }
         await this.writeObject(`${base}.localConnected`, {
             type: 'state',

@@ -439,14 +439,12 @@ class AqaraCloud extends utils.Adapter {
     }
     for (const device of devices) {
       const base = this.deviceBase(device.did);
-      await this.writeObject(base, {
-        type: "device",
-        common: {
-          name: device.deviceName || device.model,
-          statusStates: { offlineId: `${this.namespace}.${base}.unreach` }
-        },
-        native: { did: device.did, model: device.model, parentDid: device.parentDid }
-      });
+      await this.writeDevice(
+        base,
+        device.deviceName || device.model,
+        { statusStates: { offlineId: `${this.namespace}.${base}.unreach` } },
+        { did: device.did, model: device.model, parentDid: device.parentDid }
+      );
       await this.writeFixed(
         `${base}.unreach`,
         "Not reachable",
@@ -688,6 +686,28 @@ class AqaraCloud extends utils.Adapter {
       this.objects.set(id, json);
     }
   }
+  /**
+   * Writes the object of a device. Its name comes from the cloud, but a name the user gave the object stays: the
+   * name of the cloud is kept in native, and only an object that still carries it follows the cloud.
+   *
+   * @param id id without namespace
+   * @param name name of the device in the cloud
+   * @param common what else belongs in common
+   * @param native did, model and the like
+   */
+  async writeDevice(id, name, common, native) {
+    const json = JSON.stringify({ name, common, native });
+    if (this.objects.get(id) === json) {
+      return;
+    }
+    const object = await this.getObjectAsync(id);
+    await this.extendObject(id, {
+      type: "device",
+      common: { ...common, name: (0, import_resources.deviceName)(object?.common?.name, object?.native?.name, name) },
+      native: { ...native, name }
+    });
+    this.objects.set(id, json);
+  }
   async writeFixed(id, name, type, role, value) {
     await this.writeObject(id, {
       type: "state",
@@ -924,11 +944,7 @@ class AqaraCloud extends utils.Adapter {
     const did = (0, import_fp2_local.fp2Did)(coupling.serialNumber);
     const base = this.deviceBase(did);
     if (!this.devices.some((device) => device.did === did)) {
-      await this.writeObject(base, {
-        type: "device",
-        common: { name: coupling.label || "FP2" },
-        native: { did, model: FP2_MODEL }
-      });
+      await this.writeDevice(base, coupling.label || "FP2", {}, { did, model: FP2_MODEL });
     }
     await this.writeObject(`${base}.localConnected`, {
       type: "state",
